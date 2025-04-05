@@ -184,32 +184,45 @@ class GutenbergParser:
         if end_pos != -1:
             text = text[:end_pos]
         
-        # Custom sentence tokenization
-        # Split by common sentence endings
-        potential_sentences = re.split(r'(?<=[.!?])\s+', text)
+        # Create excerpts by splitting the text into paragraphs first
+        paragraphs = text.split('\n\n')
         
-        # Filter out short sentences, headers, and those too long
-        valid_sentences = []
-        for s in potential_sentences:
-            # Trim and clean the sentence
-            s = s.strip()
-            # Check length and other criteria
-            if 20 <= len(s) <= 100 and not s.isupper():
-                valid_sentences.append(s)
+        # Filter out very short paragraphs and headers
+        valid_paragraphs = []
+        for p in paragraphs:
+            # Trim and clean the paragraph
+            p = p.strip()
+            # Remove extra whitespace
+            p = re.sub(r'\s+', ' ', p)
+            # Check length and other criteria (not all uppercase, reasonable length)
+            if 50 <= len(p) <= 500 and not p.isupper():
+                valid_paragraphs.append(p)
+        
+        # If we don't have enough paragraphs, also extract sentences
+        if len(valid_paragraphs) < max_excerpts/2:
+            # Custom sentence tokenization - split by common sentence endings
+            sentences = re.split(r'(?<=[.!?])\s+', text)
+            # Create longer excerpts by combining adjacent sentences where possible
+            for i in range(len(sentences)-1):
+                combined = sentences[i] + " " + sentences[i+1]
+                combined = combined.strip()
+                combined = re.sub(r'\s+', ' ', combined)
+                if 50 <= len(combined) <= 500 and not combined.isupper():
+                    valid_paragraphs.append(combined)
         
         # Select random excerpts
         excerpts = []
-        if valid_sentences:
-            sample_size = min(max_excerpts, len(valid_sentences))
-            selected_sentences = random.sample(valid_sentences, sample_size)
+        if valid_paragraphs:
+            sample_size = min(max_excerpts, len(valid_paragraphs))
+            selected_excerpts = random.sample(valid_paragraphs, sample_size)
             
-            for i, sentence in enumerate(selected_sentences):
-                # Ensure excerpt is not more than 100 characters
-                if len(sentence) > 100:
-                    sentence = sentence[:97] + "..."
+            for i, excerpt_text in enumerate(selected_excerpts):
+                # Ensure excerpt is not more than 500 characters
+                if len(excerpt_text) > 500:
+                    excerpt_text = excerpt_text[:497] + "..."
                 
                 excerpts.append({
-                    'text': sentence,
+                    'text': excerpt_text,
                     'position': i
                 })
         

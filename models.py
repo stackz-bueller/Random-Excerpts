@@ -27,7 +27,7 @@ class Book(db.Model):
 class Excerpt(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     book_id = db.Column(db.Integer, db.ForeignKey('book.id'), nullable=False)
-    text = db.Column(db.String(100), nullable=False)
+    text = db.Column(db.String(500), nullable=False)  # Increased from 100 to 500 chars
     position = db.Column(db.Integer, nullable=True)  # Position in the book
 
 
