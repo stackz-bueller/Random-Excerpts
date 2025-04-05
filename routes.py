@@ -2,12 +2,13 @@ import os
 import json
 import random
 import logging
-from flask import jsonify, request, render_template, Blueprint
+from flask import jsonify, request, render_template, Blueprint, flash, redirect, url_for
 from flask_login import login_required, current_user
 from sqlalchemy import or_
 from models import Book, Excerpt
 from app import db
 from gutenberg_parser import GutenbergParser
+from scheduler import update_catalog_job
 
 # Setup logging
 logger = logging.getLogger(__name__)
@@ -358,6 +359,21 @@ def list_time_periods():
             'details': str(e),
             'status': 500
         }), 500
+
+
+@main_bp.route('/update-catalog', methods=['GET', 'POST'])
+@login_required  # Only authenticated users can trigger the update
+def update_catalog():
+    """Manually trigger a catalog update"""
+    try:
+        logger.info("Manual catalog update triggered by user")
+        update_catalog_job()
+        flash('Catalog update started successfully. New books will appear shortly.', 'success')
+    except Exception as e:
+        logger.error(f"Error during manual catalog update: {e}")
+        flash(f'Error updating catalog: {str(e)}', 'danger')
+    
+    return redirect(url_for('main.index'))
 
 
 @api_bp.route('/stats', methods=['GET'])
