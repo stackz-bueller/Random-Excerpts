@@ -102,14 +102,34 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // Initialize the map
-        const map = L.map('map-container').setView([20, 0], 2);
+        // Initialize the map with touch support for 2-finger gesture
+        const map = L.map('map-container', {
+            // Enable 2-finger touch gestures (touchZoom and dragging)
+            touchZoom: true,
+            dragging: true,
+            tap: true
+        }).setView([20, 0], 2);
         
         // Add the tile layer (map style)
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
             maxZoom: 18
         }).addTo(map);
+        
+        // Add a touch instruction for mobile users
+        if ('ontouchstart' in window) {
+            const touchInstructions = L.control({position: 'topright'});
+            touchInstructions.onAdd = function(map) {
+                const div = L.DomUtil.create('div', 'map-touch-instructions');
+                div.innerHTML = '<div class="alert alert-info p-2 m-2" style="opacity: 0.8; font-size: 0.9rem;">Use two fingers to pan and zoom</div>';
+                // Auto-hide after 5 seconds
+                setTimeout(() => {
+                    div.style.display = 'none';
+                }, 5000);
+                return div;
+            };
+            touchInstructions.addTo(map);
+        }
         
         // Create a marker group to manage all book markers
         const bookMarkers = L.layerGroup().addTo(map);

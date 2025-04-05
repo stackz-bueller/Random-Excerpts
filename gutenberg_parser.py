@@ -367,10 +367,10 @@ class GutenbergParser:
             selected_excerpts = random.sample(valid_paragraphs, sample_size)
             
             for i, excerpt_text in enumerate(selected_excerpts):
-                # Ensure excerpt starts after a period (except at the beginning of the text)
-                first_period = re.search(r'[.!?]\s+', excerpt_text)
-                if first_period and first_period.start() < len(excerpt_text) // 3:  # Only trim if period is in first third
-                    excerpt_text = excerpt_text[first_period.end():]
+                # Ensure excerpt starts after a period, exclamation mark, or question mark (except at the beginning of the text)
+                first_end_punct = re.search(r'[.!?]\s+', excerpt_text)
+                if first_end_punct and first_end_punct.start() < len(excerpt_text) // 3:  # Only trim if punctuation is in first third
+                    excerpt_text = excerpt_text[first_end_punct.end():]
                 
                 # Ensure excerpt ends with a period, exclamation mark, or question mark
                 last_end_punct = max(excerpt_text.rfind('.'), excerpt_text.rfind('!'), excerpt_text.rfind('?'))
