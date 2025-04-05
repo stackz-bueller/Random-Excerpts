@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+
+{% block title %}Literary Travel Map - Gutenberg Excerpts{% endblock %}
+
+{% block head %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    #map-container {
+        height: 600px;
+        width: 100%;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+    .book-details {
+        padding: 20px;
+        border-radius: 8px;
+        margin-top: 20px;
+    }
+    .placeholder-message {
+        text-align: center;
+        padding: 40px;
+    }
+    .book-excerpt {
+        font-style: italic;
+        margin: 20px 0;
+        padding: 15px;
+        border-radius: 8px;
+        background-color: rgba(0, 0, 0, 0.2);
+    }
+    .country-stats {
+        margin-top: 30px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="display-5 mb-4">
+        <i class="fas fa-globe me-2"></i> Literary Travel Map
+    </h1>
+    
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card bg-dark">
+                <div class="card-body">
+                    <h5 class="card-title">Explore Literary Origins</h5>
+                    <p class="card-text">
+                        Discover the geographical origins of literary works from around the world. 
+                        Click on markers to see details about books and read excerpts from each location.
+                    </p>
+                    
+                    {% if not current_user.is_authenticated %}
+                    {% include 'auth_required_overlay.html' %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mt-4">
+        <div class="col-md-8">
+            <div id="map-container"></div>
+        </div>
+        <div class="col-md-4">
+            <div class="book-details card bg-dark">
+                <div class="card-body">
+                    <h5 class="card-title" id="book-title">Select a book on the map</h5>
+                    <div id="book-placeholder" class="placeholder-message">
+                        <p><i class="fas fa-map-marker-alt"></i> Click on a marker to see book details</p>
+                    </div>
+                    <div id="book-info" style="display: none;">
+                        <p><strong>Author:</strong> <span id="book-author"></span></p>
+                        <p><strong>Published:</strong> <span id="book-year"></span></p>
+                        <p><strong>Location:</strong> <span id="book-location"></span></p>
+                        <div class="book-excerpt">
+                            <h6>Sample Excerpt:</h6>
+                            <p id="book-excerpt"></p>
+                        </div>
+                        <a id="book-link" href="#" target="_blank" class="btn btn-primary mt-2">
+                            <i class="fas fa-book"></i> Read on Project Gutenberg
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="country-stats card bg-dark mt-4">
+                <div class="card-body">
+                    <h5 class="card-title">Book Origins by Country</h5>
+                    <ul id="country-stats-list" class="list-group list-group-flush">
+                        <li class="list-group-item bg-dark text-light">Loading statistics...</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize the map
+        const map = L.map('map-container').setView([20, 0], 2);
+        
+        // Add the tile layer (map style)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 18
+        }).addTo(map);
+        
+        // Create a marker group to manage all book markers
+        const bookMarkers = L.layerGroup().addTo(map);
+        
+        // Function to load book location data
+        function loadBookLocations() {
+            {% if current_user.is_authenticated %}
+                fetch('/travel/api/book-locations')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.book_locations && data.book_locations.length > 0) {
+                            displayBookLocations(data.book_locations);
+                        } else {
+                            // Handle case with no location data
+                            document.getElementById('map-container').innerHTML = 
+                                '<div class="alert alert-info">No book location data available</div>';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error loading book locations:', error);
+                        document.getElementById('map-container').innerHTML = 
+                            '<div class="alert alert-danger">Error loading location data</div>';
+                    });
+                
+                // Load country statistics
+                fetch('/travel/api/countries')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.countries && data.countries.length > 0) {
+                            displayCountryStats(data.countries);
+                        } else {
+                            document.getElementById('country-stats-list').innerHTML = 
+                                '<li class="list-group-item bg-dark text-light">No country data available</li>';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error loading country stats:', error);
+                        document.getElementById('country-stats-list').innerHTML = 
+                            '<li class="list-group-item bg-dark text-light">Error loading country statistics</li>';
+                    });
+            {% endif %}
+        }
+        
+        // Function to display book locations on the map
+        function displayBookLocations(locations) {
+            // Clear existing markers
+            bookMarkers.clearLayers();
+            
+            // Add new markers for each book location
+            locations.forEach(book => {
+                const marker = L.marker([book.latitude, book.longitude])
+                    .bindTooltip(book.title)
+                    .addTo(bookMarkers);
+                
+                // Add click event to load book details
+                marker.on('click', function() {
+                    loadBookDetails(book.id);
+                });
+            });
+        }
+        
+        // Function to load book details when a marker is clicked
+        function loadBookDetails(bookId) {
+            {% if current_user.is_authenticated %}
+                fetch(`/api/book-location/${bookId}`)
+                    .then(response => response.json())
+                    .then(book => {
+                        // Hide placeholder and show book info
+                        document.getElementById('book-placeholder').style.display = 'none';
+                        document.getElementById('book-info').style.display = 'block';
+                        
+                        // Update book details
+                        document.getElementById('book-title').textContent = book.title;
+                        document.getElementById('book-author').textContent = book.author;
+                        document.getElementById('book-year').textContent = book.publication_year || 'Unknown';
+                        document.getElementById('book-location').textContent = 
+                            (book.city ? book.city + ', ' : '') + (book.country || 'Unknown');
+                        document.getElementById('book-excerpt').textContent = book.sample_excerpt;
+                        document.getElementById('book-link').href = book.gutenberg_url;
+                    })
+                    .catch(error => {
+                        console.error('Error loading book details:', error);
+                        document.getElementById('book-info').style.display = 'none';
+                        document.getElementById('book-placeholder').style.display = 'block';
+                        document.getElementById('book-placeholder').innerHTML = 
+                            '<p class="text-danger">Error loading book details</p>';
+                    });
+            {% endif %}
+        }
+        
+        // Function to display country statistics
+        function displayCountryStats(countries) {
+            // Get the top 5 countries
+            const topCountries = countries.slice(0, 5);
+            
+            // Create the HTML for the country stats
+            let statsHtml = '';
+            topCountries.forEach(country => {
+                statsHtml += `
+                    <li class="list-group-item bg-dark text-light d-flex justify-content-between align-items-center">
+                        ${country.name}
+                        <span class="badge bg-primary rounded-pill">${country.book_count} ${country.book_count === 1 ? 'book' : 'books'}</span>
+                    </li>
+                `;
+            });
+            
+            // Update the country stats list
+            document.getElementById('country-stats-list').innerHTML = statsHtml;
+        }
+        
+        // Load data when page loads
+        loadBookLocations();
+    });
+</script>
+{% endblock %}

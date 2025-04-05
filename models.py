@@ -25,6 +25,13 @@ class Book(db.Model):
     genres = db.Column(db.String(512), nullable=True)
     download_count = db.Column(db.Integer, nullable=True)
     
+    # Geographic location data for Literary Travel feature
+    origin_country = db.Column(db.String(128), nullable=True)
+    origin_city = db.Column(db.String(128), nullable=True)
+    latitude = db.Column(db.Float, nullable=True)
+    longitude = db.Column(db.Float, nullable=True)
+    setting_description = db.Column(db.Text, nullable=True)
+    
     # Relationship to excerpts
     excerpts = db.relationship('Excerpt', backref='book', lazy=True)
 

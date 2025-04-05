@@ -16,11 +16,14 @@ logger = logging.getLogger(__name__)
 # Create blueprint for API routes
 api_bp = Blueprint('api', __name__, url_prefix='/api')
 main_bp = Blueprint('main', __name__)
+# Create blueprint for literary travel feature
+travel_bp = Blueprint('travel', __name__, url_prefix='/travel')
 
 def register_routes(app):
     """Register routes with the Flask app"""
     app.register_blueprint(api_bp)
     app.register_blueprint(main_bp)
+    app.register_blueprint(travel_bp)
     
     # Create a function to initialize the database which we'll call right after
     def initialize_database():
@@ -421,6 +424,136 @@ def get_stats():
         logger.error(f"Error getting stats: {e}")
         return jsonify({
             'error': 'An error occurred while retrieving statistics',
+            'details': str(e),
+            'status': 500
+        }), 500
+
+
+# Literary Travel routes
+@travel_bp.route('/')
+def literary_travel_map():
+    """Render the Literary Travel map page"""
+    return render_template('literary_travel.html')
+
+
+@travel_bp.route('/api/book-locations', methods=['GET'])
+@api_key_required
+def book_locations():
+    """Return geographical data for books with location information"""
+    try:
+        # Get only books with location data
+        books = Book.query.filter(
+            Book.latitude.isnot(None),
+            Book.longitude.isnot(None)
+        ).all()
+        
+        # Format response
+        locations = []
+        for book in books:
+            locations.append({
+                'id': book.id,
+                'gutenberg_id': book.gutenberg_id,
+                'title': book.title,
+                'author': book.author,
+                'country': book.origin_country,
+                'city': book.origin_city,
+                'latitude': book.latitude,
+                'longitude': book.longitude,
+                'description': book.setting_description,
+                'publication_year': book.publication_year,
+                'excerpt_count': Excerpt.query.filter_by(book_id=book.id).count()
+            })
+        
+        return jsonify({'book_locations': locations})
+    
+    except Exception as e:
+        logger.error(f"Error fetching book locations: {e}")
+        return jsonify({
+            'error': 'An error occurred while retrieving book locations',
+            'details': str(e),
+            'status': 500
+        }), 500
+
+
+@travel_bp.route('/api/countries', methods=['GET'])
+@api_key_required
+def country_stats():
+    """Return statistics about book origins by country"""
+    try:
+        # Query all books with country data
+        countries = db.session.query(
+            Book.origin_country, 
+            db.func.count(Book.id).label('book_count')
+        ).filter(
+            Book.origin_country.isnot(None)
+        ).group_by(
+            Book.origin_country
+        ).order_by(
+            db.desc('book_count')
+        ).all()
+        
+        # Format response
+        country_stats = [
+            {'name': country, 'book_count': count} 
+            for country, count in countries if country  # Filter out None or empty countries
+        ]
+        
+        return jsonify({'countries': country_stats})
+    
+    except Exception as e:
+        logger.error(f"Error fetching country stats: {e}")
+        return jsonify({
+            'error': 'An error occurred while retrieving country statistics',
+            'details': str(e),
+            'status': 500
+        }), 500
+
+
+@api_bp.route('/book-location/<int:book_id>', methods=['GET'])
+@api_key_required
+def get_book_location(book_id):
+    """Get location details for a specific book"""
+    try:
+        book = Book.query.get(book_id)
+        
+        if not book:
+            return jsonify({
+                'error': 'Book not found',
+                'status': 404
+            }), 404
+        
+        # If book has no location data
+        if not book.latitude or not book.longitude:
+            return jsonify({
+                'error': 'No location data available for this book',
+                'status': 404
+            }), 404
+        
+        # Get a random excerpt from this book
+        excerpt = Excerpt.query.filter_by(book_id=book.id).order_by(db.func.random()).first()
+        excerpt_text = excerpt.text if excerpt else "No excerpts available for this book."
+        
+        location_data = {
+            'id': book.id,
+            'gutenberg_id': book.gutenberg_id,
+            'title': book.title,
+            'author': book.author,
+            'country': book.origin_country,
+            'city': book.origin_city,
+            'latitude': book.latitude,
+            'longitude': book.longitude,
+            'description': book.setting_description,
+            'publication_year': book.publication_year,
+            'sample_excerpt': excerpt_text,
+            'gutenberg_url': f"https://www.gutenberg.org/ebooks/{book.gutenberg_id}"
+        }
+        
+        return jsonify(location_data)
+    
+    except Exception as e:
+        logger.error(f"Error fetching book location details: {e}")
+        return jsonify({
+            'error': 'An error occurred while retrieving book location details',
             'details': str(e),
             'status': 500
         }), 500
