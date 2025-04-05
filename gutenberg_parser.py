@@ -332,24 +332,24 @@ class GutenbergParser:
                 if first_period and first_period.start() < len(excerpt_text) // 3:  # Only trim if period is in first third
                     excerpt_text = excerpt_text[first_period.end():]
                 
-                # Ensure excerpt ends with a period
-                last_period = max(excerpt_text.rfind('.'), excerpt_text.rfind('!'), excerpt_text.rfind('?'))
-                if last_period != -1 and last_period < len(excerpt_text) - 1:
-                    excerpt_text = excerpt_text[:last_period + 1]
+                # Ensure excerpt ends with a period, exclamation mark, or question mark
+                last_end_punct = max(excerpt_text.rfind('.'), excerpt_text.rfind('!'), excerpt_text.rfind('?'))
+                if last_end_punct != -1 and last_end_punct < len(excerpt_text) - 1:
+                    excerpt_text = excerpt_text[:last_end_punct + 1]
                 elif not excerpt_text.endswith('.') and not excerpt_text.endswith('!') and not excerpt_text.endswith('?'):
-                    # If no period found or it's the last character, append one
+                    # If no ending punctuation found or it's the last character, append a period
                     excerpt_text = excerpt_text + "."
                     
                 # Ensure excerpt is not more than 500 characters
                 if len(excerpt_text) > 500:
                     # Find the last sentence end within the 500 character limit
-                    last_period_in_limit = max(
+                    last_end_punct_in_limit = max(
                         excerpt_text[:500].rfind('.'), 
                         excerpt_text[:500].rfind('!'), 
                         excerpt_text[:500].rfind('?')
                     )
-                    if last_period_in_limit != -1:
-                        excerpt_text = excerpt_text[:last_period_in_limit + 1]
+                    if last_end_punct_in_limit != -1:
+                        excerpt_text = excerpt_text[:last_end_punct_in_limit + 1]
                     else:
                         excerpt_text = excerpt_text[:497] + "..."
                 

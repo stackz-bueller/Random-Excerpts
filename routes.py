@@ -109,6 +109,7 @@ def random_excerpt():
         # Format response
         response = {
             'excerpt': excerpt.text,
+            'length': len(excerpt.text),  # Add character length of the excerpt
             'metadata': {
                 'book_id': book.gutenberg_id,
                 'title': book.title,
