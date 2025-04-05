@@ -32,6 +32,11 @@
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/docs' %}active{% endif %}" href="{{ url_for('main.docs') }}">API Documentation</a>
                     </li>
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/api-key' %}active{% endif %}" href="{{ url_for('auth.manage_api_key') }}">API Key Management</a>
+                    </li>
+                    {% endif %}
                 </ul>
                 <ul class="navbar-nav">
                     {% if current_user.is_authenticated %}
@@ -87,6 +92,9 @@
                     <ul class="list-unstyled">
                         <li><a href="{{ url_for('main.index') }}" class="text-light">Home</a></li>
                         <li><a href="{{ url_for('main.docs') }}" class="text-light">API Documentation</a></li>
+                        {% if current_user.is_authenticated %}
+                        <li><a href="{{ url_for('auth.manage_api_key') }}" class="text-light">API Key Management</a></li>
+                        {% endif %}
                         <li><a href="https://www.gutenberg.org" target="_blank" class="text-light">Project Gutenberg</a></li>
                     </ul>
                 </div>

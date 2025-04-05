@@ -47,6 +47,7 @@
                 <a class="nav-link ms-3" href="#authors">Authors</a>
                 <a class="nav-link ms-3" href="#time-periods">Time Periods</a>
                 {% if current_user.is_authenticated %}
+                <a class="nav-link ms-3" href="{{ url_for("auth.manage_api_key") }}">API Key Management</a>
                 <a class="nav-link ms-3" href="#stats">Stats</a>
                 <a class="nav-link" href="#authentication">Authentication</a>
                 {% endif %}
@@ -80,7 +81,7 @@
                 <code>https://[your-domain]/api</code>
             </div>
 
-            <div class="{% if not current_user.is_authenticated %}auth-required{% endif %}">
+            <div class="{% if not is_authenticated %}auth-required{% endif %}">
                 {% if not current_user.is_authenticated %}
                 <div class="auth-required-overlay">
                     <h4><i class="fas fa-lock me-2"></i> Admin Authentication Required</h4>
@@ -96,11 +97,23 @@
                 </p>
 
                 {% if api_key %}
-                <div class="api-key-display">
-                    <strong>Your API Key:</strong> {{ api_key }}
+                <div class="api-key-display p-3 bg-dark text-light rounded">
+                    <strong>Your API Key:</strong> <code class="user-select-all">{{ api_key }}</code>
+                    <button class="btn btn-sm btn-outline-light ms-2" 
+                            onclick="navigator.clipboard.writeText('{{ api_key }}').then(() => alert('API Key copied to clipboard!'))">
+                        Copy
+                    </button>
                 </div>
-                <p><small>This is a temporary key for demonstration. In a production environment, 
-                    keys would be permanently assigned to users.</small></p>
+                <p class="mt-2">
+                    <a href="{{ url_for('auth.manage_api_key') }}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-key me-1"></i> Manage API Key
+                    </a>
+                </p>
+                {% else %}
+                <div class="alert alert-info">
+                    <p><strong>No API key found.</strong> You can generate one from the 
+                    <a href="{{ url_for('auth.manage_api_key') }}">API Key Management</a> page.</p>
+                </div>
                 {% endif %}
             </div>
         </section>
@@ -341,7 +354,6 @@
 }</pre>
             </div>
 
-            {% if current_user.is_authenticated %}
             <div id="stats" class="endpoint-section border mt-4">
                 <h3>Stats (Authenticated Users Only)</h3>
                 <div class="endpoint-url">
@@ -366,8 +378,7 @@
         </section>
 
         {% if current_user.is_authenticated %}
-        <section id="authentication" class="mb-5">
-            <h2>Authentication</h2>
+                <a class="nav-link ms-3" href="{{ url_for("auth.manage_api_key") }}">API Key Management</a>
             <p>
                 Some endpoints require authentication. To authenticate, you need to:
             </p>

@@ -47,17 +47,51 @@ def index():
 @main_bp.route('/docs')
 def docs():
     """Render API documentation"""
-    # Generate a fake API key for demonstration if logged in
+    # Get real API key if user is logged in
     api_key = None
     if current_user.is_authenticated:
-        # In a real app, this would be stored in the database
-        api_key = f"pk_{os.urandom(16).hex()}"
+        from auth import get_api_key_for_user
+        api_key = get_api_key_for_user(current_user.id)
     
-    return render_template('docs.html', api_key=api_key)
+    return render_template('docs.html', api_key=api_key, is_authenticated=current_user.is_authenticated)
 
+
+# Middleware to handle API key authentication
+def api_key_required(view_func):
+    """Decorator that checks for a valid API key"""
+    from functools import wraps
+    from flask import request, jsonify
+    from auth import validate_api_key
+    
+    @wraps(view_func)
+    def decorated_function(*args, **kwargs):
+        # Check for API key in query parameters
+        api_key = request.args.get('api_key')
+        
+        # If no API key provided and user is not authenticated via session, return error
+        if not api_key and not current_user.is_authenticated:
+            return jsonify({
+                'error': 'Unauthorized - API key required',
+                'status': 401
+            }), 401
+        
+        # If API key is provided, validate it
+        if api_key and not current_user.is_authenticated:
+            user = validate_api_key(api_key)
+            if not user:
+                return jsonify({
+                    'error': 'Unauthorized - Invalid or expired API key',
+                    'status': 401
+                }), 401
+        
+        # Continue to the view function
+        return view_func(*args, **kwargs)
+    
+    return decorated_function
 
 # API routes
 @api_bp.route('/random-excerpt', methods=['GET'])
+@api_key_required
 def random_excerpt():
     """Return a random excerpt from the database"""
     try:
@@ -134,6 +168,7 @@ def random_excerpt():
 
 
 @api_bp.route('/books', methods=['GET'])
+@api_key_required
 def list_books():
     """List available books with optional filtering"""
     try:
@@ -205,6 +240,7 @@ def list_books():
 
 
 @api_bp.route('/genres', methods=['GET'])
+@api_key_required
 def list_genres():
     """List all available genres"""
     try:
@@ -244,6 +280,7 @@ def list_genres():
 
 
 @api_bp.route('/authors', methods=['GET'])
+@api_key_required
 def list_authors():
     """List all available authors"""
     try:
@@ -271,6 +308,7 @@ def list_authors():
 
 
 @api_bp.route('/time-periods', methods=['GET'])
+@api_key_required
 def list_time_periods():
     """List available time periods by century"""
     try:

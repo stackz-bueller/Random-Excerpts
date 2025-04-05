@@ -8,6 +8,11 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     # ensure password hash field has length of at least 256
     password_hash = db.Column(db.String(256))
+    # API key for API access
+    api_key = db.Column(db.String(64), unique=True, nullable=True)
+    api_key_created_at = db.Column(db.DateTime, nullable=True)
+    api_key_expires_at = db.Column(db.DateTime, nullable=True)
+    api_key_active = db.Column(db.Boolean, default=True)
 
 
 class Book(db.Model):

@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}API Key Management{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h2>API Key Management</h2>
+                </div>
+                <div class="card-body">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+                    
+                    <div class="mb-4">
+                        <h4>API Key Information</h4>
+                        {% if api_key %}
+                            <div class="alert alert-{% if api_key_active %}info{% else %}warning{% endif %}">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <p class="mb-1"><strong>Your API Key:</strong></p>
+                                        <code class="user-select-all">{{ api_key }}</code>
+                                        
+                                        {% if api_key_expiry %}
+                                            <p class="mb-0 mt-2"><small>Expires: {{ api_key_expiry.strftime('%Y-%m-%d') }}</small></p>
+                                        {% endif %}
+                                        
+                                        {% if not api_key_active %}
+                                            <p class="mb-0 mt-2 text-danger"><strong>This API key is currently revoked.</strong></p>
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        <button class="btn btn-sm btn-outline-secondary" 
+                                                onclick="navigator.clipboard.writeText('{{ api_key }}').then(() => alert('API Key copied to clipboard!'))">
+                                            Copy
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="alert alert-secondary">
+                                <strong>Security Notice:</strong>
+                                <ul class="mb-0">
+                                    <li>Store your API key securely and never share it publicly.</li>
+                                    <li>If you suspect your API key has been compromised, revoke it immediately and generate a new one.</li>
+                                    <li>This API key grants access to the Book Excerpts API.</li>
+                                </ul>
+                            </div>
+                            
+                            {% if api_key_active %}
+                                <form method="POST" class="mt-3">
+                                    <input type="hidden" name="action" value="revoke">
+                                    <button type="submit" class="btn btn-danger"
+                                            onclick="return confirm('Are you sure you want to revoke this API key? Any applications using this key will stop working.')">
+                                        Revoke API Key
+                                    </button>
+                                </form>
+                            {% else %}
+                                <p class="text-muted">This API key has been revoked. Generate a new one below.</p>
+                            {% endif %}
+                        {% else %}
+                            <p>You don't have an API key yet. Generate one to access the Book Excerpts API programmatically.</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="border-top pt-3">
+                        <h4>Generate New API Key</h4>
+                        <p class="text-muted">
+                            {% if api_key %}
+                                Generating a new API key will invalidate your existing key.
+                            {% endif %}
+                        </p>
+                        <form method="POST">
+                            <input type="hidden" name="action" value="generate">
+                            <button type="submit" class="btn btn-primary">Generate New API Key</button>
+                        </form>
+                    </div>
+                    
+                    <div class="mt-4 border-top pt-3">
+                        <h4>Using Your API Key</h4>
+                        <p>To use your API key, add it as a query parameter to your API requests:</p>
+                        
+                        <div class="bg-dark text-light p-3 rounded">
+                            <code>GET /api/random-excerpt?api_key=YOUR_API_KEY</code>
+                        </div>
+                        
+                        <p class="mt-3">Example with curl:</p>
+                        
+                        <div class="bg-dark text-light p-3 rounded">
+                            <code>curl "https://yourdomain.com/api/random-excerpt?api_key=YOUR_API_KEY"</code>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer text-end">
+                    <a href="{{ url_for('main.docs') }}" class="btn btn-secondary">Back to API Documentation</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
