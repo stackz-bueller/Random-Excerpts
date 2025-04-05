@@ -43,6 +43,7 @@ with app.app_context():
     import models  # noqa: F401
     from routes import register_routes
     from auth import register_auth_routes
+    from excerpt_routes import register_excerpt_routes
 
     # Create database tables if they don't exist
     db.create_all()
@@ -50,6 +51,7 @@ with app.app_context():
     # Register routes
     register_routes(app)
     register_auth_routes(app)
+    register_excerpt_routes(app)
     
     # Initialize the admin user if not exists
     from models import User

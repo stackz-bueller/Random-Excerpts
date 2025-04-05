@@ -30,21 +30,17 @@
                         <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{{ url_for('main.index') }}">Home</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {% if request.path == "/travel/" %}active{% endif %}" href="{{ url_for("travel.literary_travel_map") }}">
+                        <a class="nav-link {% if request.path == '/excerpt/' %}active{% endif %}" href="{{ url_for('excerpt.random_excerpt_page') }}">
+                            <i class="fas fa-quote-left me-1"></i> Random Excerpt
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/travel/' %}active{% endif %}" href="{{ url_for('travel.literary_travel_map') }}">
                             <i class="fas fa-globe me-1"></i> Literary Travel
                         </a>
                     </li>
+                    <li class="nav-item">
                         <a class="nav-link {% if request.path == '/docs' %}active{% endif %}" href="{{ url_for('main.docs') }}">API Documentation</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.path == '/travel/' %}active{% endif %}" href="{{ url_for('travel.literary_travel_map') }}">
-                            <i class="fas fa-globe me-1"></i> Literary Travel
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.path == '/travel/' %}active{% endif %}" href="{{ url_for('travel.literary_travel_map') }}">
-                            <i class="fas fa-globe me-1"></i> Literary Travel
-                        </a>
                     </li>
                     {% if current_user.is_authenticated %}
                     <li class="nav-item">

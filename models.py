@@ -1,5 +1,6 @@
 from app import db, login_manager
 from flask_login import UserMixin
+from datetime import datetime
 
 
 class User(UserMixin, db.Model):
@@ -13,6 +14,10 @@ class User(UserMixin, db.Model):
     api_key_created_at = db.Column(db.DateTime, nullable=True)
     api_key_expires_at = db.Column(db.DateTime, nullable=True)
     api_key_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    threads = db.relationship('Thread', backref='user', lazy=True)
 
 
 class Book(db.Model):
@@ -24,6 +29,7 @@ class Book(db.Model):
     language = db.Column(db.String(64), nullable=True)
     genres = db.Column(db.String(512), nullable=True)
     download_count = db.Column(db.Integer, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Geographic location data for Literary Travel feature
     origin_country = db.Column(db.String(128), nullable=True)
@@ -41,6 +47,20 @@ class Excerpt(db.Model):
     book_id = db.Column(db.Integer, db.ForeignKey('book.id'), nullable=False)
     text = db.Column(db.String(500), nullable=False)  # Increased from 100 to 500 chars
     position = db.Column(db.Integer, nullable=True)  # Position in the book
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    threads = db.relationship('Thread', backref='excerpt', lazy=True)
+
+
+class Thread(db.Model):
+    """Discussion threads on book excerpts"""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    excerpt_id = db.Column(db.Integer, db.ForeignKey('excerpt.id'), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
 # Flask-Login callback to load a user from the database

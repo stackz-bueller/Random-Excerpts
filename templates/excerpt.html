@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}Excerpt: {{ excerpt.text[:30] }}... - Gutenberg Excerpts API{% endblock %}
+
+{% block head %}
+<style>
+    .excerpt-container {
+        background-color: var(--bs-dark-bg-subtle);
+        border-radius: 10px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        position: relative;
+    }
+    
+    .excerpt-text {
+        font-size: 1.2rem;
+        line-height: 1.8;
+        font-style: italic;
+        position: relative;
+    }
+    
+    .excerpt-text::before {
+        content: "\201C";
+        font-size: 4rem;
+        position: absolute;
+        left: -2rem;
+        top: -1rem;
+        color: var(--bs-info);
+        opacity: 0.3;
+    }
+    
+    .excerpt-text::after {
+        content: "\201D";
+        font-size: 4rem;
+        position: absolute;
+        right: -1rem;
+        bottom: -3rem;
+        color: var(--bs-info);
+        opacity: 0.3;
+    }
+    
+    .book-info {
+        margin-top: 1.5rem;
+        text-align: right;
+    }
+    
+    .thread-card {
+        margin-bottom: 1.5rem;
+        border-left: 3px solid var(--bs-info);
+    }
+    
+    .thread-metadata {
+        font-size: 0.9rem;
+        color: var(--bs-secondary-color);
+    }
+    
+    .pagination-container {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 2rem;
+    }
+    
+    .excerpt-position {
+        opacity: 0.7;
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10 offset-md-1">
+        <!-- Excerpt Content -->
+        <div class="excerpt-container shadow">
+            <div class="excerpt-text">
+                {{ excerpt.text }}
+            </div>
+            <div class="book-info">
+                <h5>{{ excerpt.book.title }}</h5>
+                <p>by {{ excerpt.book.author }}</p>
+                <div class="excerpt-position">
+                    {% if excerpt.position %}
+                    <small>Position: {{ excerpt.position }} / Character length: {{ excerpt.text|length }}</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Pagination -->
+        <div class="pagination-container">
+            {% if prev_excerpt %}
+            <a href="{{ url_for('excerpt.view_excerpt', excerpt_id=prev_excerpt.id) }}" class="btn btn-outline-info">
+                <i class="fas fa-arrow-left me-2"></i> Previous Excerpt
+            </a>
+            {% else %}
+            <a href="#" class="btn btn-outline-secondary disabled">
+                <i class="fas fa-arrow-left me-2"></i> Previous Excerpt
+            </a>
+            {% endif %}
+            
+            <a href="{{ url_for('excerpt.random_excerpt_page') }}" class="btn btn-info">
+                <i class="fas fa-random me-2"></i> Random Excerpt
+            </a>
+            
+            {% if next_excerpt %}
+            <a href="{{ url_for('excerpt.view_excerpt', excerpt_id=next_excerpt.id) }}" class="btn btn-outline-info">
+                Next Excerpt <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+            {% else %}
+            <a href="#" class="btn btn-outline-secondary disabled">
+                Next Excerpt <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+            {% endif %}
+        </div>
+        
+        <hr class="my-4">
+        
+        <!-- Book Details Card -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Book Details</h5>
+                <a href="https://www.gutenberg.org/ebooks/{{ excerpt.book.gutenberg_id }}" target="_blank" class="btn btn-sm btn-outline-info">
+                    View on Project Gutenberg
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <dl class="row">
+                            <dt class="col-sm-3">Title</dt>
+                            <dd class="col-sm-9">{{ excerpt.book.title }}</dd>
+                            
+                            <dt class="col-sm-3">Author</dt>
+                            <dd class="col-sm-9">{{ excerpt.book.author }}</dd>
+                            
+                            <dt class="col-sm-3">Publication</dt>
+                            <dd class="col-sm-9">{{ excerpt.book.publication_year }}</dd>
+                            
+                            <dt class="col-sm-3">Language</dt>
+                            <dd class="col-sm-9">{{ excerpt.book.language }}</dd>
+                            
+                            <dt class="col-sm-3">Genres</dt>
+                            <dd class="col-sm-9">{{ excerpt.book.genres }}</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-4">
+                        {% if excerpt.book.latitude and excerpt.book.longitude %}
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-map-marker-alt me-2"></i> Origin
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Location:</strong> {{ excerpt.book.origin_city }}, {{ excerpt.book.origin_country }}</p>
+                                <a href="{{ url_for('travel.literary_travel_map') }}?book={{ excerpt.book.id }}" 
+                                   class="btn btn-sm btn-outline-info w-100">
+                                    <i class="fas fa-globe me-2"></i> View on Map
+                                </a>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+                
+        <!-- Discussion Threads Section -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-comments me-2"></i> Discussion
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if not current_user.is_authenticated %}
+                    {% include "auth_required_overlay.html" %}
+                    <div class="text-center p-4">
+                        <p class="text-muted">Please log in to view and participate in discussions</p>
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-primary">
+                            <i class="fas fa-sign-in-alt me-2"></i> Login to Comment
+                        </a>
+                    </div>
+                {% else %}
+                    <!-- Add a new thread form -->
+                    <form method="POST" action="{{ url_for('excerpt.add_thread', excerpt_id=excerpt.id) }}">
+                        {{ form.hidden_tag() }}
+                        <div class="mb-3">
+                            {{ form.content.label(class="form-label") }}
+                            {{ form.content(class="form-control", rows=4) }}
+                            {% if form.content.errors %}
+                                {% for error in form.content.errors %}
+                                    <div class="text-danger">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        {{ form.submit(class="btn btn-primary") }}
+                    </form>
+                    
+                    <hr>
+                    
+                    <!-- Existing threads -->
+                    <div class="threads-container">
+                        {% if threads %}
+                            {% for thread in threads %}
+                                <div class="card thread-card mb-3">
+                                    <div class="card-body">
+                                        <p class="card-text">{{ thread.content }}</p>
+                                        <div class="thread-metadata d-flex justify-content-between">
+                                            <span>Posted by: {{ thread.user.username }}</span>
+                                            <span>{{ thread.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i> Be the first to leave a comment!
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Add any custom scripts for the excerpt page here -->
+<script>
+    // Script to auto-grow the comment textarea
+    document.addEventListener('DOMContentLoaded', function() {
+        const textarea = document.querySelector('textarea');
+        if (textarea) {
+            textarea.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            });
+        }
+    });
+</script>
+{% endblock %}
