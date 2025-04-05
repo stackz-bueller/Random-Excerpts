@@ -195,7 +195,16 @@ class GutenbergParser:
             "Produced by",
             "Transcribed from",
             "http://gutenberg.org",
-            "http://www.gutenberg.org"
+            "http://www.gutenberg.org",
+            "The Small Print!",
+            "United States Copyright",
+            "laws and your country's laws",
+            "COPYRIGHT NOTICES",
+            "COPYRIGHT NOTICE",
+            "COPYRIGHTED",
+            "Permission is granted",
+            "U.S. copyright law",
+            "Redistribution is"
         ]
         
         footer_markers = [
@@ -209,7 +218,20 @@ class GutenbergParser:
             "Creating the works from public domain",
             "Most people start at our Web site",
             "http://www.gutenberg.org",
-            "This Web site includes"
+            "This Web site includes",
+            "Public Domain",
+            "we cannot make any statements concerning tax treatment",
+            "DONATIONS or determine the status",
+            "Foundation as specified in Section",
+            "Section 4. Information about Donations",
+            "Newby Chief Executive",
+            "Archive Foundation",
+            "provided to you 'AS-IS'",
+            "redistributing this electronic work",
+            "concept of a library of electronic works",
+            "Keep it legal",
+            "Dr. Gregory B. Newby",
+            "Director, Project Gutenberg-tm"
         ]
         
         # Try to find the beginning of the actual book content
@@ -245,7 +267,13 @@ class GutenbergParser:
             "COPYRIGHT NOTICES",
             "COPYRIGHT NOTICE",
             "SMALL PRINT!",
-            "COPYRIGHTED"
+            "COPYRIGHTED",
+            "DONATIONS",
+            "Foundation",
+            "TAX EXEMPT STATUS",
+            "electronic work",
+            "work protected by copyright",
+            "This eBook is"
         ]
         
         for term in legal_terms:
@@ -262,11 +290,22 @@ class GutenbergParser:
         if not book_text:
             return []
         
-        # We're already preprocessing the text in download_book_text, so we can skip that here
-        text = book_text
+        # Start from 55% into the book to avoid Project Gutenberg legal notices
+        # This ensures we're well past any legal text at the beginning and before end notices
+        text_length = len(book_text)
+        start_pos = int(text_length * 0.55)
+        end_pos = int(text_length * 0.95)  # Stop at 95% to avoid end notices
         
-        # Create excerpts by splitting the text into paragraphs first
-        paragraphs = text.split('\n\n')
+        # Find the start of a paragraph after our 55% position
+        next_paragraph = book_text.find('\n\n', start_pos)
+        if next_paragraph != -1:
+            start_pos = next_paragraph + 2
+            
+        # Extract the middle portion of the book
+        middle_text = book_text[start_pos:end_pos]
+        
+        # Create excerpts by splitting the text into paragraphs
+        paragraphs = middle_text.split('\n\n')
         
         # Filter out very short paragraphs, headers, and Project Gutenberg legal text
         valid_paragraphs = []
@@ -302,7 +341,7 @@ class GutenbergParser:
         # If we don't have enough paragraphs, also extract sentences
         if len(valid_paragraphs) < max_excerpts/2:
             # Custom sentence tokenization - split by common sentence endings
-            sentences = re.split(r'(?<=[.!?])\s+', text)
+            sentences = re.split(r'(?<=[.!?])\s+', middle_text)
             # Create longer excerpts by combining adjacent sentences where possible
             for i in range(len(sentences)-1):
                 combined = sentences[i] + " " + sentences[i+1]
@@ -323,6 +362,7 @@ class GutenbergParser:
         # Select random excerpts
         excerpts = []
         if valid_paragraphs:
+            # If we have fewer valid paragraphs than requested, use all of them
             sample_size = min(max_excerpts, len(valid_paragraphs))
             selected_excerpts = random.sample(valid_paragraphs, sample_size)
             
@@ -357,9 +397,12 @@ class GutenbergParser:
                 if len(excerpt_text) < 30:
                     continue
                     
+                # Calculate approximate position as percentage through the book (for future reference)
+                position = int(55 + (i / sample_size) * 40)  # Maps to 55-95% range
+                    
                 excerpts.append({
                     'text': excerpt_text,
-                    'position': i
+                    'position': position
                 })
         
         return excerpts
