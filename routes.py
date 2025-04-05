@@ -366,8 +366,15 @@ def list_time_periods():
 def update_catalog():
     """Manually trigger a catalog update"""
     try:
+        from flask import current_app
         logger.info("Manual catalog update triggered by user")
-        update_catalog_job()
+        
+        # Import the function that actually does the update with an app context
+        from scheduler import _update_catalog_with_app
+        
+        # Call the update function with the current app
+        _update_catalog_with_app(current_app._get_current_object())
+        
         flash('Catalog update started successfully. New books will appear shortly.', 'success')
     except Exception as e:
         logger.error(f"Error during manual catalog update: {e}")

@@ -8,33 +8,54 @@ from flask import current_app
 # Setup logging
 logger = logging.getLogger(__name__)
 
-def update_catalog_job():
+def _update_catalog_with_app(app):
     """
-    Job to update the catalog from Project Gutenberg
+    Internal function that performs the catalog update with a specific app instance
     """
     try:
-        logger.info("Starting scheduled catalog update")
+        logger.info("Starting catalog update")
         
-        # Create an instance of GutenbergParser
-        parser = GutenbergParser()
-        
-        # Download and parse the updated catalog (limit to 100 books)
-        if parser.download_catalog():
-            parser.parse_catalog(limit=100)
+        # Need to use app context for database operations
+        with app.app_context():
+            # Create an instance of GutenbergParser
+            parser = GutenbergParser()
             
-            # Update database entries with new books
-            parser.populate_database(max_books=50)
-            
-            logger.info("Scheduled catalog update completed successfully")
-        else:
-            logger.error("Failed to download the catalog during scheduled update")
+            # Download and parse the updated catalog (limit to 100 books)
+            if parser.download_catalog():
+                parser.parse_catalog(limit=100)
+                
+                # Update database entries with new books
+                parser.populate_database(max_books=50)
+                
+                logger.info("Catalog update completed successfully")
+            else:
+                logger.error("Failed to download the catalog during update")
     except Exception as e:
-        logger.error(f"Error during scheduled catalog update: {e}")
+        logger.error(f"Error during catalog update: {e}")
+
+# Global app reference for the scheduler
+_flask_app = None
+
+def update_catalog_job():
+    """
+    Job to update the catalog from Project Gutenberg, used by scheduler
+    """
+    global _flask_app
+    
+    if _flask_app:
+        _update_catalog_with_app(_flask_app)
+    else:
+        logger.error("Cannot update catalog: No Flask app available to the scheduler")
 
 def init_scheduler(app):
     """
     Initialize the scheduler with the Flask app context
     """
+    global _flask_app
+    
+    # Store the app reference for use in the scheduled tasks
+    _flask_app = app
+    
     with app.app_context():
         scheduler = BackgroundScheduler()
         
