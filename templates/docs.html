@@ -1,0 +1,464 @@
+{% extends 'base.html' %}
+
+{% block title %}API Documentation - Gutenberg Excerpts API{% endblock %}
+
+{% block head %}
+<style>
+    .endpoint-section {
+        margin-bottom: 2rem;
+        padding: 1rem;
+        border-radius: 0.25rem;
+    }
+    .endpoint-url {
+        font-family: monospace;
+        background-color: var(--bs-dark);
+        padding: 0.5rem;
+        border-radius: 0.25rem;
+    }
+    .param-table {
+        margin-top: 1rem;
+    }
+    .section-nav {
+        position: sticky;
+        top: 20px;
+    }
+    .section-nav .nav-link {
+        padding: 0.25rem 0;
+    }
+    .section-nav .nav-link.active {
+        font-weight: bold;
+        color: var(--bs-primary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Sidebar Navigation -->
+    <div class="col-md-3 d-none d-md-block">
+        <nav class="section-nav">
+            <div class="nav flex-column">
+                <a class="nav-link" href="#introduction">Introduction</a>
+                <a class="nav-link" href="#getting-started">Getting Started</a>
+                <a class="nav-link" href="#endpoints">API Endpoints</a>
+                <a class="nav-link ms-3" href="#random-excerpt">Random Excerpt</a>
+                <a class="nav-link ms-3" href="#books">Books</a>
+                <a class="nav-link ms-3" href="#genres">Genres</a>
+                <a class="nav-link ms-3" href="#authors">Authors</a>
+                <a class="nav-link ms-3" href="#time-periods">Time Periods</a>
+                {% if current_user.is_authenticated %}
+                <a class="nav-link ms-3" href="#stats">Stats</a>
+                <a class="nav-link" href="#authentication">Authentication</a>
+                {% endif %}
+                <a class="nav-link" href="#error-handling">Error Handling</a>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Main Documentation Content -->
+    <div class="col-md-9">
+        <h1 class="mb-4">API Documentation</h1>
+
+        <section id="introduction" class="mb-5">
+            <h2>Introduction</h2>
+            <p>
+                Welcome to the Gutenberg Excerpts API. This API provides random book excerpts from 
+                Project Gutenberg, the largest collection of free electronic books available online.
+                All excerpts are less than 100 characters in length and include metadata about the original source.
+            </p>
+            <p>
+                Project Gutenberg offers over 60,000 free ebooks in various formats, focusing on older works 
+                for which U.S. copyright has expired. This API makes it easy to access random excerpts from 
+                these classic works for various applications.
+            </p>
+        </section>
+
+        <section id="getting-started" class="mb-5">
+            <h2>Getting Started</h2>
+            <p>The base URL for all API endpoints is:</p>
+            <div class="endpoint-url mb-3">
+                <code>https://[your-domain]/api</code>
+            </div>
+
+            <div class="{% if not current_user.is_authenticated %}auth-required{% endif %}">
+                {% if not current_user.is_authenticated %}
+                <div class="auth-required-overlay">
+                    <h4><i class="fas fa-lock me-2"></i> Admin Authentication Required</h4>
+                    <p>This section is only visible to authenticated administrators.</p>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Login</a>
+                </div>
+                {% endif %}
+
+                <h3>API Key</h3>
+                <p>
+                    For production use, you should use your API key with each request. 
+                    Add the key as a query parameter <code>?api_key=YOUR_API_KEY</code> to your requests.
+                </p>
+
+                {% if api_key %}
+                <div class="api-key-display">
+                    <strong>Your API Key:</strong> {{ api_key }}
+                </div>
+                <p><small>This is a temporary key for demonstration. In a production environment, 
+                    keys would be permanently assigned to users.</small></p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section id="endpoints" class="mb-5">
+            <h2>API Endpoints</h2>
+            <p>The following endpoints are available for retrieving book excerpts and related information:</p>
+
+            <div id="random-excerpt" class="endpoint-section border">
+                <h3>Random Excerpt</h3>
+                <div class="endpoint-url">
+                    <span class="badge bg-success me-2">GET</span>
+                    <code>/api/random-excerpt</code>
+                </div>
+                <p class="mt-3">Returns a random excerpt of less than 100 characters from a book in the Project Gutenberg collection.</p>
+                
+                <h5>Query Parameters:</h5>
+                <table class="table param-table">
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>author</code></td>
+                            <td>string</td>
+                            <td>Filter by author name (partial match)</td>
+                        </tr>
+                        <tr>
+                            <td><code>genre</code></td>
+                            <td>string</td>
+                            <td>Filter by genre (partial match)</td>
+                        </tr>
+                        <tr>
+                            <td><code>year_from</code></td>
+                            <td>number</td>
+                            <td>Filter by publication year (minimum)</td>
+                        </tr>
+                        <tr>
+                            <td><code>year_to</code></td>
+                            <td>number</td>
+                            <td>Filter by publication year (maximum)</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h5>Example Request:</h5>
+                <pre class="code-block">curl -X GET "https://[your-domain]/api/random-excerpt?author=Dickens&year_from=1850"</pre>
+
+                <h5>Example Response:</h5>
+                <pre class="code-block">{
+  "excerpt": "It was the best of times, it was the worst of times, it was the age of wisdom...",
+  "metadata": {
+    "book_id": 98,
+    "title": "A Tale of Two Cities",
+    "author": "Charles Dickens",
+    "publication_year": 1859,
+    "language": "eng",
+    "genres": ["Historical Fiction", "French Revolution"]
+  },
+  "attribution": "Excerpt from A Tale of Two Cities by Charles Dickens, from Project Gutenberg",
+  "gutenberg_url": "https://www.gutenberg.org/ebooks/98"
+}</pre>
+            </div>
+
+            <div id="books" class="endpoint-section border mt-4">
+                <h3>Books</h3>
+                <div class="endpoint-url">
+                    <span class="badge bg-success me-2">GET</span>
+                    <code>/api/books</code>
+                </div>
+                <p class="mt-3">Returns a paginated list of books available in the database with their metadata.</p>
+                
+                <h5>Query Parameters:</h5>
+                <table class="table param-table">
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>page</code></td>
+                            <td>number</td>
+                            <td>Page number (default: 1)</td>
+                        </tr>
+                        <tr>
+                            <td><code>per_page</code></td>
+                            <td>number</td>
+                            <td>Results per page (default: 10, max: 50)</td>
+                        </tr>
+                        <tr>
+                            <td><code>author</code></td>
+                            <td>string</td>
+                            <td>Filter by author name (partial match)</td>
+                        </tr>
+                        <tr>
+                            <td><code>genre</code></td>
+                            <td>string</td>
+                            <td>Filter by genre (partial match)</td>
+                        </tr>
+                        <tr>
+                            <td><code>q</code></td>
+                            <td>string</td>
+                            <td>Search term for title, author, or genre</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h5>Example Request:</h5>
+                <pre class="code-block">curl -X GET "https://[your-domain]/api/books?page=1&per_page=5&q=Shakespeare"</pre>
+
+                <h5>Example Response:</h5>
+                <pre class="code-block">{
+  "books": [
+    {
+      "gutenberg_id": 1041,
+      "title": "Hamlet",
+      "author": "William Shakespeare",
+      "publication_year": 1603,
+      "language": "eng",
+      "genres": ["Tragedy", "Drama"],
+      "excerpt_count": 42
+    },
+    {
+      "gutenberg_id": 1533,
+      "title": "Macbeth",
+      "author": "William Shakespeare",
+      "publication_year": 1623,
+      "language": "eng",
+      "genres": ["Tragedy", "Drama"],
+      "excerpt_count": 38
+    }
+  ],
+  "pagination": {
+    "total_books": 37,
+    "page": 1,
+    "per_page": 5,
+    "total_pages": 8
+  }
+}</pre>
+            </div>
+
+            <div id="genres" class="endpoint-section border mt-4">
+                <h3>Genres</h3>
+                <div class="endpoint-url">
+                    <span class="badge bg-success me-2">GET</span>
+                    <code>/api/genres</code>
+                </div>
+                <p class="mt-3">Returns a list of all genres available in the database with book counts.</p>
+
+                <h5>Example Request:</h5>
+                <pre class="code-block">curl -X GET "https://[your-domain]/api/genres"</pre>
+
+                <h5>Example Response:</h5>
+                <pre class="code-block">{
+  "genres": [
+    {
+      "name": "Fiction",
+      "count": 238
+    },
+    {
+      "name": "Drama",
+      "count": 112
+    },
+    {
+      "name": "Poetry",
+      "count": 87
+    }
+  ]
+}</pre>
+            </div>
+
+            <div id="authors" class="endpoint-section border mt-4">
+                <h3>Authors</h3>
+                <div class="endpoint-url">
+                    <span class="badge bg-success me-2">GET</span>
+                    <code>/api/authors</code>
+                </div>
+                <p class="mt-3">Returns a list of all authors in the database with book counts.</p>
+
+                <h5>Example Request:</h5>
+                <pre class="code-block">curl -X GET "https://[your-domain]/api/authors"</pre>
+
+                <h5>Example Response:</h5>
+                <pre class="code-block">{
+  "authors": [
+    {
+      "name": "William Shakespeare",
+      "book_count": 37
+    },
+    {
+      "name": "Mark Twain",
+      "book_count": 24
+    },
+    {
+      "name": "Charles Dickens",
+      "book_count": 22
+    }
+  ]
+}</pre>
+            </div>
+
+            <div id="time-periods" class="endpoint-section border mt-4">
+                <h3>Time Periods</h3>
+                <div class="endpoint-url">
+                    <span class="badge bg-success me-2">GET</span>
+                    <code>/api/time-periods</code>
+                </div>
+                <p class="mt-3">Returns available time periods by century with book counts.</p>
+
+                <h5>Example Request:</h5>
+                <pre class="code-block">curl -X GET "https://[your-domain]/api/time-periods"</pre>
+
+                <h5>Example Response:</h5>
+                <pre class="code-block">{
+  "time_periods": [
+    {
+      "name": "16th Century",
+      "century": 16,
+      "start_year": 1501,
+      "end_year": 1600,
+      "book_count": 18
+    },
+    {
+      "name": "19th Century",
+      "century": 19,
+      "start_year": 1801,
+      "end_year": 1900,
+      "book_count": 342
+    }
+  ]
+}</pre>
+            </div>
+
+            {% if current_user.is_authenticated %}
+            <div id="stats" class="endpoint-section border mt-4">
+                <h3>Stats (Authenticated Users Only)</h3>
+                <div class="endpoint-url">
+                    <span class="badge bg-success me-2">GET</span>
+                    <code>/api/stats</code>
+                </div>
+                <p class="mt-3">Returns statistics about the database (requires authentication).</p>
+
+                <h5>Example Request:</h5>
+                <pre class="code-block">curl -X GET "https://[your-domain]/api/stats" -H "Authorization: Bearer YOUR_TOKEN"</pre>
+
+                <h5>Example Response:</h5>
+                <pre class="code-block">{
+  "total_books": 1250,
+  "total_excerpts": 48920,
+  "unique_authors": 315,
+  "unique_genres": 42,
+  "avg_excerpts_per_book": 39.14
+}</pre>
+            </div>
+            {% endif %}
+        </section>
+
+        {% if current_user.is_authenticated %}
+        <section id="authentication" class="mb-5">
+            <h2>Authentication</h2>
+            <p>
+                Some endpoints require authentication. To authenticate, you need to:
+            </p>
+            <ol>
+                <li>Log in via the admin interface (username: <code>super</code>)</li>
+                <li>Use your authentication token in the Authorization header</li>
+            </ol>
+            <p>
+                For protected endpoints, include the following header in your requests:
+            </p>
+            <pre class="code-block">Authorization: Bearer YOUR_TOKEN</pre>
+            <p>
+                <strong>Note:</strong> Your token is valid for 24 hours after login.
+            </p>
+        </section>
+        {% endif %}
+
+        <section id="error-handling" class="mb-5">
+            <h2>Error Handling</h2>
+            <p>
+                The API uses standard HTTP status codes to indicate success or failure of requests.
+                Error responses include an <code>error</code> field with a description.
+            </p>
+
+            <h5>Example Error Response (404 Not Found):</h5>
+            <pre class="code-block">{
+  "error": "No excerpts found matching the specified criteria",
+  "status": 404
+}</pre>
+
+            <h5>Common Status Codes:</h5>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Status Code</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>200</td>
+                        <td>OK - Request succeeded</td>
+                    </tr>
+                    <tr>
+                        <td>400</td>
+                        <td>Bad Request - Invalid parameters</td>
+                    </tr>
+                    <tr>
+                        <td>401</td>
+                        <td>Unauthorized - Authentication required</td>
+                    </tr>
+                    <tr>
+                        <td>404</td>
+                        <td>Not Found - Resource not found</td>
+                    </tr>
+                    <tr>
+                        <td>500</td>
+                        <td>Internal Server Error - Server encountered an error</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Highlight active section in navigation
+    document.addEventListener('DOMContentLoaded', function() {
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.section-nav .nav-link');
+        
+        window.addEventListener('scroll', function() {
+            let current = '';
+            
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop - 100;
+                if (window.pageYOffset >= sectionTop) {
+                    current = section.getAttribute('id');
+                }
+            });
+            
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                const href = link.getAttribute('href').substring(1);
+                if (href === current) {
+                    link.classList.add('active');
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

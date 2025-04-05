@@ -1,0 +1,37 @@
+from app import db, login_manager
+from flask_login import UserMixin
+
+
+class User(UserMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(64), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    # ensure password hash field has length of at least 256
+    password_hash = db.Column(db.String(256))
+
+
+class Book(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    gutenberg_id = db.Column(db.Integer, unique=True, nullable=False)
+    title = db.Column(db.String(256), nullable=False)
+    author = db.Column(db.String(256), nullable=True)
+    publication_year = db.Column(db.Integer, nullable=True)
+    language = db.Column(db.String(64), nullable=True)
+    genres = db.Column(db.String(512), nullable=True)
+    download_count = db.Column(db.Integer, nullable=True)
+    
+    # Relationship to excerpts
+    excerpts = db.relationship('Excerpt', backref='book', lazy=True)
+
+
+class Excerpt(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    book_id = db.Column(db.Integer, db.ForeignKey('book.id'), nullable=False)
+    text = db.Column(db.String(100), nullable=False)
+    position = db.Column(db.Integer, nullable=True)  # Position in the book
+
+
+# Flask-Login callback to load a user from the database
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))

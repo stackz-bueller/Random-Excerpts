@@ -1,0 +1,364 @@
+import os
+import json
+import random
+import logging
+from flask import jsonify, request, render_template, Blueprint
+from flask_login import login_required, current_user
+from sqlalchemy import or_
+from models import Book, Excerpt
+from app import db
+from gutenberg_parser import GutenbergParser
+
+# Setup logging
+logger = logging.getLogger(__name__)
+
+# Create blueprint for API routes
+api_bp = Blueprint('api', __name__, url_prefix='/api')
+main_bp = Blueprint('main', __name__)
+
+def register_routes(app):
+    """Register routes with the Flask app"""
+    app.register_blueprint(api_bp)
+    app.register_blueprint(main_bp)
+    
+    # Create a function to initialize the database which we'll call right after
+    def initialize_database():
+        with app.app_context():
+            # Check if the database is empty
+            book_count = Book.query.count()
+            if book_count == 0:
+                logger.info("Database is empty. Initializing with some books...")
+                parser = GutenbergParser()
+                parser.populate_database(max_books=20)  # Start with 20 books for quick initialization
+            else:
+                logger.info(f"Database already contains {book_count} books")
+    
+    # Execute the function to initialize database
+    initialize_database()
+
+
+# Main routes
+@main_bp.route('/')
+def index():
+    """Render the homepage with basic API information"""
+    return render_template('index.html')
+
+
+@main_bp.route('/docs')
+def docs():
+    """Render API documentation"""
+    # Generate a fake API key for demonstration if logged in
+    api_key = None
+    if current_user.is_authenticated:
+        # In a real app, this would be stored in the database
+        api_key = f"pk_{os.urandom(16).hex()}"
+    
+    return render_template('docs.html', api_key=api_key)
+
+
+# API routes
+@api_bp.route('/random-excerpt', methods=['GET'])
+def random_excerpt():
+    """Return a random excerpt from the database"""
+    try:
+        # Get filter parameters
+        author = request.args.get('author')
+        genre = request.args.get('genre')
+        year_from = request.args.get('year_from')
+        year_to = request.args.get('year_to')
+        
+        # Build query with filters
+        query = Excerpt.query.join(Book)
+        
+        if author:
+            query = query.filter(Book.author.like(f"%{author}%"))
+        
+        if genre:
+            query = query.filter(Book.genres.like(f"%{genre}%"))
+        
+        if year_from:
+            try:
+                year_from = int(year_from)
+                query = query.filter(Book.publication_year >= year_from)
+            except ValueError:
+                pass
+        
+        if year_to:
+            try:
+                year_to = int(year_to)
+                query = query.filter(Book.publication_year <= year_to)
+            except ValueError:
+                pass
+        
+        # Count matching excerpts
+        excerpt_count = query.count()
+        
+        if excerpt_count == 0:
+            return jsonify({
+                'error': 'No excerpts found matching the specified criteria',
+                'status': 404
+            }), 404
+        
+        # Select a random excerpt using offset
+        random_offset = random.randint(0, excerpt_count - 1)
+        excerpt = query.offset(random_offset).first()
+        
+        # Get book information
+        book = Book.query.get(excerpt.book_id)
+        
+        # Format response
+        response = {
+            'excerpt': excerpt.text,
+            'metadata': {
+                'book_id': book.gutenberg_id,
+                'title': book.title,
+                'author': book.author,
+                'publication_year': book.publication_year,
+                'language': book.language,
+                'genres': book.genres.split(', ') if book.genres else []
+            },
+            'attribution': f"Excerpt from {book.title} by {book.author}, from Project Gutenberg",
+            'gutenberg_url': f"https://www.gutenberg.org/ebooks/{book.gutenberg_id}"
+        }
+        
+        return jsonify(response)
+    
+    except Exception as e:
+        logger.error(f"Error fetching random excerpt: {e}")
+        return jsonify({
+            'error': 'An error occurred while fetching a random excerpt',
+            'details': str(e),
+            'status': 500
+        }), 500
+
+
+@api_bp.route('/books', methods=['GET'])
+def list_books():
+    """List available books with optional filtering"""
+    try:
+        # Get pagination parameters
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 10, type=int)
+        
+        # Limit per_page to prevent excessive load
+        per_page = min(per_page, 50)
+        
+        # Get filter parameters
+        author = request.args.get('author')
+        genre = request.args.get('genre')
+        query_term = request.args.get('q')
+        
+        # Build query with filters
+        query = Book.query
+        
+        if author:
+            query = query.filter(Book.author.like(f"%{author}%"))
+        
+        if genre:
+            query = query.filter(Book.genres.like(f"%{genre}%"))
+        
+        if query_term:
+            query = query.filter(
+                or_(
+                    Book.title.like(f"%{query_term}%"),
+                    Book.author.like(f"%{query_term}%"),
+                    Book.genres.like(f"%{query_term}%")
+                )
+            )
+        
+        # Execute paginated query
+        paginated_books = query.paginate(page=page, per_page=per_page, error_out=False)
+        
+        # Format response
+        books_list = []
+        for book in paginated_books.items:
+            books_list.append({
+                'gutenberg_id': book.gutenberg_id,
+                'title': book.title,
+                'author': book.author,
+                'publication_year': book.publication_year,
+                'language': book.language,
+                'genres': book.genres.split(', ') if book.genres else [],
+                'excerpt_count': Excerpt.query.filter_by(book_id=book.id).count()
+            })
+        
+        response = {
+            'books': books_list,
+            'pagination': {
+                'total_books': paginated_books.total,
+                'page': page,
+                'per_page': per_page,
+                'total_pages': paginated_books.pages
+            }
+        }
+        
+        return jsonify(response)
+    
+    except Exception as e:
+        logger.error(f"Error listing books: {e}")
+        return jsonify({
+            'error': 'An error occurred while listing books',
+            'details': str(e),
+            'status': 500
+        }), 500
+
+
+@api_bp.route('/genres', methods=['GET'])
+def list_genres():
+    """List all available genres"""
+    try:
+        # Query all distinct genres
+        books = Book.query.all()
+        
+        # Extract and flatten genres
+        all_genres = []
+        for book in books:
+            if book.genres:
+                genres = [g.strip() for g in book.genres.split(',')]
+                all_genres.extend(genres)
+        
+        # Count occurrences and sort by frequency
+        genre_counts = {}
+        for genre in all_genres:
+            if genre in genre_counts:
+                genre_counts[genre] += 1
+            else:
+                genre_counts[genre] = 1
+        
+        # Format response
+        genres_list = [
+            {'name': genre, 'count': count} 
+            for genre, count in sorted(genre_counts.items(), key=lambda x: x[1], reverse=True)
+        ]
+        
+        return jsonify({'genres': genres_list})
+    
+    except Exception as e:
+        logger.error(f"Error listing genres: {e}")
+        return jsonify({
+            'error': 'An error occurred while listing genres',
+            'details': str(e),
+            'status': 500
+        }), 500
+
+
+@api_bp.route('/authors', methods=['GET'])
+def list_authors():
+    """List all available authors"""
+    try:
+        # Query all distinct authors
+        authors = db.session.query(Book.author, db.func.count(Book.id).label('book_count'))\
+            .group_by(Book.author)\
+            .order_by(db.desc('book_count'))\
+            .all()
+        
+        # Format response
+        authors_list = [
+            {'name': author, 'book_count': count} 
+            for author, count in authors
+        ]
+        
+        return jsonify({'authors': authors_list})
+    
+    except Exception as e:
+        logger.error(f"Error listing authors: {e}")
+        return jsonify({
+            'error': 'An error occurred while listing authors',
+            'details': str(e),
+            'status': 500
+        }), 500
+
+
+@api_bp.route('/time-periods', methods=['GET'])
+def list_time_periods():
+    """List available time periods by century"""
+    try:
+        # Query all books with valid publication years
+        books_with_years = Book.query.filter(Book.publication_year.isnot(None)).all()
+        
+        # Group by century
+        periods = {}
+        for book in books_with_years:
+            century = (book.publication_year // 100) + 1  # Calculate century
+            period_name = f"{century}th Century"
+            if century == 19:
+                period_name = "19th Century"
+            elif century == 20:
+                period_name = "20th Century"
+            elif century == 21:
+                period_name = "21st Century"
+            
+            if period_name in periods:
+                periods[period_name]['count'] += 1
+            else:
+                periods[period_name] = {
+                    'century': century,
+                    'count': 1,
+                    'start_year': (century - 1) * 100 + 1,
+                    'end_year': century * 100
+                }
+        
+        # Format response
+        periods_list = [
+            {
+                'name': period_name,
+                'century': data['century'],
+                'start_year': data['start_year'],
+                'end_year': data['end_year'],
+                'book_count': data['count']
+            } 
+            for period_name, data in sorted(periods.items(), key=lambda x: x[1]['century'])
+        ]
+        
+        return jsonify({'time_periods': periods_list})
+    
+    except Exception as e:
+        logger.error(f"Error listing time periods: {e}")
+        return jsonify({
+            'error': 'An error occurred while listing time periods',
+            'details': str(e),
+            'status': 500
+        }), 500
+
+
+@api_bp.route('/stats', methods=['GET'])
+@login_required  # Only authenticated users can access stats
+def get_stats():
+    """Get statistics about the database"""
+    try:
+        # Count books and excerpts
+        book_count = Book.query.count()
+        excerpt_count = Excerpt.query.count()
+        
+        # Count unique authors and genres
+        author_count = db.session.query(Book.author).distinct().count()
+        
+        # Get all genres and count unique ones
+        all_genres = []
+        for book in Book.query.all():
+            if book.genres:
+                genres = [g.strip() for g in book.genres.split(',')]
+                all_genres.extend(genres)
+        unique_genres = len(set(all_genres))
+        
+        # Get average excerpts per book
+        avg_excerpts = excerpt_count / book_count if book_count > 0 else 0
+        
+        # Format response
+        response = {
+            'total_books': book_count,
+            'total_excerpts': excerpt_count,
+            'unique_authors': author_count,
+            'unique_genres': unique_genres,
+            'avg_excerpts_per_book': round(avg_excerpts, 2)
+        }
+        
+        return jsonify(response)
+    
+    except Exception as e:
+        logger.error(f"Error getting stats: {e}")
+        return jsonify({
+            'error': 'An error occurred while retrieving statistics',
+            'details': str(e),
+            'status': 500
+        }), 500
