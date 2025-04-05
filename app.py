@@ -44,7 +44,7 @@ with app.app_context():
     from routes import register_routes
     from auth import register_auth_routes
 
-    # Create database tables
+    # Create database tables if they don't exist
     db.create_all()
     
     # Register routes

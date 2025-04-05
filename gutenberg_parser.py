@@ -125,6 +125,8 @@ class GutenbergParser:
             response = requests.get(ebook_page_url)
             response.raise_for_status()
             
+            book_text = None
+            
             # Try to find the direct text link
             text_match = re.search(r'href="([^"]+\.txt)"', response.text)
             if text_match:
@@ -135,67 +137,166 @@ class GutenbergParser:
                 # Download the text file
                 text_response = requests.get(text_url)
                 text_response.raise_for_status()
-                return text_response.text
+                book_text = text_response.text
             
             # If direct text link not found, try the files directory
-            files_url = f"{EBOOK_TEXT_URL}{gutenberg_id}/{gutenberg_id}-0.txt"
-            response = requests.get(files_url)
-            if response.status_code == 200:
-                return response.text
+            if not book_text:
+                files_url = f"{EBOOK_TEXT_URL}{gutenberg_id}/{gutenberg_id}-0.txt"
+                response = requests.get(files_url)
+                if response.status_code == 200:
+                    book_text = response.text
             
             # Try alternative file extension
-            files_url = f"{EBOOK_TEXT_URL}{gutenberg_id}/{gutenberg_id}.txt"
-            response = requests.get(files_url)
-            if response.status_code == 200:
-                return response.text
+            if not book_text:
+                files_url = f"{EBOOK_TEXT_URL}{gutenberg_id}/{gutenberg_id}.txt"
+                response = requests.get(files_url)
+                if response.status_code == 200:
+                    book_text = response.text
             
             # Try ZIP file containing text
-            zip_url = f"{EBOOK_TEXT_URL}{gutenberg_id}/{gutenberg_id}-0.zip"
-            response = requests.get(zip_url)
-            if response.status_code == 200:
-                with ZipFile(BytesIO(response.content)) as zip_file:
-                    txt_files = [f for f in zip_file.namelist() if f.endswith('.txt')]
-                    if txt_files:
-                        return zip_file.read(txt_files[0]).decode('utf-8', errors='ignore')
+            if not book_text:
+                zip_url = f"{EBOOK_TEXT_URL}{gutenberg_id}/{gutenberg_id}-0.zip"
+                response = requests.get(zip_url)
+                if response.status_code == 200:
+                    with ZipFile(BytesIO(response.content)) as zip_file:
+                        txt_files = [f for f in zip_file.namelist() if f.endswith('.txt')]
+                        if txt_files:
+                            book_text = zip_file.read(txt_files[0]).decode('utf-8', errors='ignore')
             
-            logger.warning(f"Could not find text for book {gutenberg_id}")
-            return None
+            if not book_text:
+                logger.warning(f"Could not find text for book {gutenberg_id}")
+                return None
+                
+            # Preprocess the text to remove Project Gutenberg headers and footers
+            book_text = self._preprocess_book_text(book_text)
+            return book_text
+                
         except Exception as e:
             logger.error(f"Error downloading book text for ID {gutenberg_id}: {e}")
             return None
+            
+    def _preprocess_book_text(self, text):
+        """Clean and preprocess book text to remove Project Gutenberg headers and footers"""
+        if not text:
+            return text
+            
+        # Convert different line endings to Unix style
+        text = re.sub(r'\r\n', '\n', text)
+        
+        # Define common Project Gutenberg header and footer markers
+        header_markers = [
+            "Project Gutenberg",
+            "This eBook is for the use of anyone",
+            "This etext is distributed",
+            "**Welcome To The World of Free Plain Vanilla Electronic Texts**",
+            "** This is a COPYRIGHTED Project Gutenberg eBook",
+            "*END THE SMALL PRINT",
+            "E-text prepared by",
+            "Produced by",
+            "Transcribed from",
+            "http://gutenberg.org",
+            "http://www.gutenberg.org"
+        ]
+        
+        footer_markers = [
+            "End of Project Gutenberg",
+            "End of the Project Gutenberg",
+            "*** END OF THE PROJECT GUTENBERG",
+            "*** END OF THIS PROJECT GUTENBERG",
+            "This file should be named",
+            "This and all associated files",
+            "Updated editions will replace the previous one",
+            "Creating the works from public domain",
+            "Most people start at our Web site",
+            "http://www.gutenberg.org",
+            "This Web site includes"
+        ]
+        
+        # Try to find the beginning of the actual book content
+        start_pos = 0
+        text_start = text.find("*** START OF")
+        if text_start != -1:
+            # Find the end of the line containing the start marker
+            end_line = text.find('\n', text_start)
+            if end_line != -1:
+                start_pos = end_line + 1
+        else:
+            # If "*** START OF" marker not found, try to find the highest position
+            # of any header marker and skip to the next paragraph
+            for marker in header_markers:
+                marker_pos = text.find(marker)
+                if marker_pos != -1:
+                    marker_end = text.find('\n\n', marker_pos)
+                    if marker_end != -1 and marker_end > start_pos:
+                        start_pos = marker_end + 2
+        
+        # Try to find the end of the actual book content
+        end_pos = len(text)
+        for marker in footer_markers:
+            marker_pos = text.find(marker)
+            if marker_pos != -1 and marker_pos < end_pos:
+                end_pos = marker_pos
+        
+        # Extract the cleaned text
+        cleaned_text = text[start_pos:end_pos].strip()
+        
+        # Remove any remaining Project Gutenberg legal text
+        legal_terms = [
+            "COPYRIGHT NOTICES",
+            "COPYRIGHT NOTICE",
+            "SMALL PRINT!",
+            "COPYRIGHTED"
+        ]
+        
+        for term in legal_terms:
+            term_pos = cleaned_text.find(term)
+            if term_pos != -1 and term_pos < len(cleaned_text) * 0.3:  # Only in first third
+                end_of_section = cleaned_text.find('\n\n', term_pos)
+                if end_of_section != -1:
+                    cleaned_text = cleaned_text[end_of_section+2:]
+        
+        return cleaned_text
     
     def extract_excerpts(self, book_text, max_excerpts=50):
         """Extract meaningful excerpts from book text"""
         if not book_text:
             return []
         
-        # Clean the text
-        text = re.sub(r'\r\n', '\n', book_text)
-        
-        # Skip Project Gutenberg header
-        start_marker = "*** START OF"
-        end_marker = "*** END OF"
-        
-        start_pos = text.find(start_marker)
-        if start_pos != -1:
-            text = text[start_pos + len(start_marker):]
-        
-        end_pos = text.find(end_marker)
-        if end_pos != -1:
-            text = text[:end_pos]
+        # We're already preprocessing the text in download_book_text, so we can skip that here
+        text = book_text
         
         # Create excerpts by splitting the text into paragraphs first
         paragraphs = text.split('\n\n')
         
-        # Filter out very short paragraphs and headers
+        # Filter out very short paragraphs, headers, and Project Gutenberg legal text
         valid_paragraphs = []
+        # Terms commonly found in Project Gutenberg legal text
+        gutenberg_terms = [
+            "PROJECT GUTENBERG", "GUTENBERG-TM", "COPYRIGHT", "LICENSE", 
+            "SMALL PRINT", "PUBLIC DOMAIN", "TRADEMARK", "SPECIAL RULES",
+            "ELECTRONIC WORKS", "FULL PROJECT GUTENBERG", "NON PROFIT",
+            "IRS CONTRIBUTIONS", "MACHINE READABLE", "DISTRIBUTE THIS",
+            "ELECTRONIC REDISTRIBUTION", "DONATIONS", "COMPLIANCE", 
+            "FOUNDATION", "COLLECTION", "ARCHIVE", "REPLACEMENT OR REFUND",
+            "eBook", "EBook", "E-book", "Etext", "EBOOK", "ETEXT", "ETEXTS"
+        ]
+        
         for p in paragraphs:
             # Trim and clean the paragraph
             p = p.strip()
             # Remove extra whitespace
             p = re.sub(r'\s+', ' ', p)
+            
+            # Skip paragraphs that are likely part of Project Gutenberg legal text
+            is_gutenberg_text = False
+            for term in gutenberg_terms:
+                if term in p:
+                    is_gutenberg_text = True
+                    break
+                    
             # Check length and other criteria (not all uppercase, reasonable length)
-            if 50 <= len(p) <= 500 and not p.isupper():
+            if (50 <= len(p) <= 500 and not p.isupper() and not is_gutenberg_text and
+                not re.search(r'\[.*\]', p)):  # Skip text in brackets (often notes)
                 valid_paragraphs.append(p)
         
         # If we don't have enough paragraphs, also extract sentences
@@ -207,7 +308,16 @@ class GutenbergParser:
                 combined = sentences[i] + " " + sentences[i+1]
                 combined = combined.strip()
                 combined = re.sub(r'\s+', ' ', combined)
-                if 50 <= len(combined) <= 500 and not combined.isupper():
+                
+                # Skip sentences that are likely part of Project Gutenberg legal text
+                is_gutenberg_text = False
+                for term in gutenberg_terms:
+                    if term in combined:
+                        is_gutenberg_text = True
+                        break
+                
+                if (50 <= len(combined) <= 500 and not combined.isupper() and 
+                    not is_gutenberg_text and not re.search(r'\[.*\]', combined)):
                     valid_paragraphs.append(combined)
         
         # Select random excerpts
@@ -217,10 +327,36 @@ class GutenbergParser:
             selected_excerpts = random.sample(valid_paragraphs, sample_size)
             
             for i, excerpt_text in enumerate(selected_excerpts):
+                # Ensure excerpt starts after a period (except at the beginning of the text)
+                first_period = re.search(r'[.!?]\s+', excerpt_text)
+                if first_period and first_period.start() < len(excerpt_text) // 3:  # Only trim if period is in first third
+                    excerpt_text = excerpt_text[first_period.end():]
+                
+                # Ensure excerpt ends with a period
+                last_period = max(excerpt_text.rfind('.'), excerpt_text.rfind('!'), excerpt_text.rfind('?'))
+                if last_period != -1 and last_period < len(excerpt_text) - 1:
+                    excerpt_text = excerpt_text[:last_period + 1]
+                elif not excerpt_text.endswith('.') and not excerpt_text.endswith('!') and not excerpt_text.endswith('?'):
+                    # If no period found or it's the last character, append one
+                    excerpt_text = excerpt_text + "."
+                    
                 # Ensure excerpt is not more than 500 characters
                 if len(excerpt_text) > 500:
-                    excerpt_text = excerpt_text[:497] + "..."
+                    # Find the last sentence end within the 500 character limit
+                    last_period_in_limit = max(
+                        excerpt_text[:500].rfind('.'), 
+                        excerpt_text[:500].rfind('!'), 
+                        excerpt_text[:500].rfind('?')
+                    )
+                    if last_period_in_limit != -1:
+                        excerpt_text = excerpt_text[:last_period_in_limit + 1]
+                    else:
+                        excerpt_text = excerpt_text[:497] + "..."
                 
+                # Skip if excerpt is too short after processing
+                if len(excerpt_text) < 30:
+                    continue
+                    
                 excerpts.append({
                     'text': excerpt_text,
                     'position': i
