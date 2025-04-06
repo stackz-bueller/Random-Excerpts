@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Excerpt: {{ excerpt.text[:30] }}... - Gutenberg Excerpts API{% endblock %}
+
+{% block head %}
+<style>
+    .excerpt-container {
+        background-color: var(--bs-dark-bg-subtle);
+        border-radius: 10px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        position: relative;
+    }
+    
+    .excerpt-text {
+        font-size: 1.2rem;
+        line-height: 1.8;
+        font-style: italic;
+        position: relative;
+    }
+    
+    .excerpt-text::before {
+        content: "\201C";
+        font-size: 4rem;
+        position: absolute;
+        left: -2rem;
+        top: -1rem;
+        color: var(--bs-info);
+        opacity: 0.3;
+    }
+    
+    .excerpt-text::after {
+        content: "\201D";
+        font-size: 4rem;
+        position: absolute;
+        right: -1rem;
+        bottom: -3rem;
+        color: var(--bs-info);
+        opacity: 0.3;
+    }
+    
+    .book-info {
+        margin-top: 1.5rem;
+        text-align: right;
+    }
+    
+    .excerpt-position {
+        opacity: 0.7;
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10 offset-md-1">
+        <!-- Excerpt Content -->
+        <div class="excerpt-container shadow">
+            <div class="excerpt-text">
+                {{ excerpt.text }}
+            </div>
+            <div class="book-info">
+                <h5>{{ excerpt.book.title }}</h5>
+                <p>by {{ excerpt.book.author }}</p>
+                <div class="excerpt-position">
+                    {% if excerpt.position %}
+                    <small>Character length: {{ excerpt.text|length }}</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Random Button -->
+        <div class="text-center mt-4 mb-4">
+            <a href="{{ url_for('excerpt.random_excerpt_page') }}" class="btn btn-info">
+                <i class="fas fa-random me-2"></i> Another Random Excerpt
+            </a>
+        </div>
+        
+        <hr class="my-4">
+        
+        <!-- Book Details Card -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Book Details</h5>
+                <a href="https://www.gutenberg.org/ebooks/{{ excerpt.book.gutenberg_id }}" target="_blank" class="btn btn-sm btn-outline-info">
+                    View on Project Gutenberg
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <dl class="row">
+                            <dt class="col-sm-3">Title</dt>
+                            <dd class="col-sm-9">{{ excerpt.book.title }}</dd>
+                            
+                            <dt class="col-sm-3">Author</dt>
+                            <dd class="col-sm-9">{{ excerpt.book.author }}</dd>
+                            
+                            <dt class="col-sm-3">Publication</dt>
+                            <dd class="col-sm-9">{{ excerpt.book.publication_year }}</dd>
+                            
+                            <dt class="col-sm-3">Language</dt>
+                            <dd class="col-sm-9">{{ excerpt.book.language }}</dd>
+                            
+                            <dt class="col-sm-3">Genres</dt>
+                            <dd class="col-sm-9">{{ excerpt.book.genres }}</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-4">
+                        {% if excerpt.book.latitude and excerpt.book.longitude %}
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-map-marker-alt me-2"></i> Origin
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Location:</strong> {{ excerpt.book.origin_city }}, {{ excerpt.book.origin_country }}</p>
+                                <a href="{{ url_for('travel.literary_travel_map') }}?book={{ excerpt.book.id }}" 
+                                   class="btn btn-sm btn-outline-info w-100">
+                                    <i class="fas fa-globe me-2"></i> View on Map
+                                </a>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

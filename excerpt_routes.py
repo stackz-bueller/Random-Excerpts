@@ -1,16 +1,10 @@
 import logging
-import threading
+import time
 from datetime import datetime
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify
-from flask_login import current_user, login_required
-from flask_wtf import FlaskForm
-from wtforms import TextAreaField, SubmitField
-from wtforms.validators import DataRequired, Length
-from models import db, Excerpt, Book, Thread, User
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+from models import db, Excerpt, Book, User
 from sqlalchemy.orm import joinedload
 from functools import wraps
-import random
-import time
 
 # Create the blueprint for excerpt features
 excerpt_bp = Blueprint('excerpt', __name__, url_prefix='/excerpt')
@@ -19,8 +13,8 @@ excerpt_bp = Blueprint('excerpt', __name__, url_prefix='/excerpt')
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
 
-# Define a thread-local storage for performance metrics
-thread_local = threading.local()
+# Use a dictionary for simple time tracking
+timer_data = {}
 
 # API key validation decorator
 def api_key_required(view_func):
@@ -54,12 +48,7 @@ def api_key_required(view_func):
     return decorated_function
 
 # Form for adding discussion threads
-class ThreadForm(FlaskForm):
-    content = TextAreaField('Your Comment', validators=[
-        DataRequired(),
-        Length(min=10, max=1000, message='Comment must be between 10 and 1000 characters')
-    ])
-    submit = SubmitField('Post Comment')
+# Thread functionality removed
 
 
 def register_excerpt_routes(app):
@@ -70,14 +59,14 @@ def register_excerpt_routes(app):
 @excerpt_bp.before_request
 def start_timer():
     """Start a timer for performance metrics"""
-    thread_local.start_time = time.time()
+    timer_data['start_time'] = time.time()
 
 
 @excerpt_bp.after_request
 def log_performance(response):
     """Log request performance metrics"""
-    if hasattr(thread_local, 'start_time'):
-        duration = time.time() - thread_local.start_time
+    if 'start_time' in timer_data:
+        duration = time.time() - timer_data['start_time']
         logger.info(f"Request to {request.path} took {duration:.4f} seconds")
     return response
 
@@ -128,73 +117,21 @@ def view_excerpt(excerpt_id):
             
         logger.info(f"Found excerpt: {excerpt.id} from book: {excerpt.book.title}")
         
-        # Get previous and next excerpts (from the same book for continuity)
-        prev_excerpt = Excerpt.query.filter(
-            Excerpt.book_id == excerpt.book_id,
-            Excerpt.id < excerpt.id
-        ).order_by(Excerpt.id.desc()).first()
-        
-        next_excerpt = Excerpt.query.filter(
-            Excerpt.book_id == excerpt.book_id,
-            Excerpt.id > excerpt.id
-        ).order_by(Excerpt.id.asc()).first()
-        
-        logger.info(f"Previous excerpt: {prev_excerpt.id if prev_excerpt else None}, Next excerpt: {next_excerpt.id if next_excerpt else None}")
-        
-        # Get discussion threads if user is authenticated
-        threads = []
-        if current_user.is_authenticated:
-            threads = Thread.query.filter_by(excerpt_id=excerpt.id).order_by(Thread.created_at.desc()).all()
-            logger.info(f"Found {len(threads)} discussion threads for this excerpt")
-        
-        # Create form for adding new threads
-        form = ThreadForm()
-        
         logger.info("Rendering excerpt.html template")
-        return render_template('excerpt.html', 
-                              excerpt=excerpt, 
-                              prev_excerpt=prev_excerpt,
-                              next_excerpt=next_excerpt,
-                              threads=threads,
-                              form=form)
+        return render_template('excerpt.html', excerpt=excerpt)
     except Exception as e:
         logger.error(f"Error in view_excerpt: {str(e)}")
         flash(f"An error occurred: {str(e)}", "danger")
         return redirect(url_for('main.index'))
 
 
-@excerpt_bp.route('/<int:excerpt_id>/thread', methods=['POST'])
-@login_required
-def add_thread(excerpt_id):
-    """Add a discussion thread to an excerpt"""
-    excerpt = Excerpt.query.get_or_404(excerpt_id)
-    form = ThreadForm()
-    
-    if form.validate_on_submit():
-        thread = Thread(
-            user_id=current_user.id,
-            excerpt_id=excerpt.id,
-            content=form.content.data
-        )
-        db.session.add(thread)
-        db.session.commit()
-        flash("Your comment has been added to the discussion!", "success")
-    else:
-        for field, errors in form.errors.items():
-            for error in errors:
-                flash(f"{error}", "danger")
-    
-    return redirect(url_for('excerpt.view_excerpt', excerpt_id=excerpt.id))
+# Thread functionality removed
 
 
 @excerpt_bp.route('/api/random', methods=['GET'])
 @api_key_required
 def api_random_excerpt():
-    """API endpoint to get a random excerpt with threading metrics"""
-    # Start thread tracking time for performance metrics
-    thread_id = threading.get_ident()
-    start_time = time.time()
-    
+    """API endpoint to get a random excerpt"""
     # Get a random excerpt
     try:
         # Use ORDER BY RANDOM() for better ID distribution
@@ -206,8 +143,6 @@ def api_random_excerpt():
             return jsonify({'error': 'No excerpts available', 'status': 404}), 404
         
         # Format response
-        end_time = time.time()
-        
         response = {
             'id': excerpt.id,
             'text': excerpt.text,
@@ -220,12 +155,7 @@ def api_random_excerpt():
                 'year': excerpt.book.publication_year
             },
             'position': excerpt.position,
-            'permalink': url_for('excerpt.view_excerpt', excerpt_id=excerpt.id, _external=True),
-            'performance': {
-                'thread_id': thread_id,
-                'processing_time': end_time - start_time,
-                'timestamp': time.strftime('%Y-%m-%d %H:%M:%S')
-            }
+            'permalink': url_for('excerpt.view_excerpt', excerpt_id=excerpt.id, _external=True)
         }
         
         # Include geographic data if available
