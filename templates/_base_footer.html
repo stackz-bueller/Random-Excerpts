@@ -1,0 +1,30 @@
+<!-- Footer -->
+<footer class="footer mt-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-6">
+                <h5>Gutenberg Excerpts</h5>
+                <p>Providing random book excerpts from Project Gutenberg, the free ebook repository.</p>
+            </div>
+            <div class="col-md-3">
+                <h5>Links</h5>
+                <ul class="list-unstyled">
+                    <li><a href="{{ url_for('main.index') }}" class="text-light">Home</a></li>
+                    <li><a href="{{ url_for('travel.literary_travel_map') }}" class="text-light">Literary Travel Map</a></li>
+                    <li><a href="https://www.gutenberg.org" target="_blank" class="text-light">Project Gutenberg</a></li>
+                </ul>
+            </div>
+            <div class="col-md-3">
+                <h5>More Excerpts</h5>
+                <ul class="list-unstyled">
+                    <li><a href="{{ url_for('excerpt.random_excerpt_page') }}" class="text-light">Random Excerpt</a></li>
+                </ul>
+            </div>
+        </div>
+        <hr class="mt-4 mb-3">
+        <div class="text-center">
+            <p>Data sourced from <a href="https://www.gutenberg.org" target="_blank" class="text-light">Project Gutenberg</a>. 
+            All books are in the public domain in the USA.</p>
+        </div>
+    </div>
+</footer>

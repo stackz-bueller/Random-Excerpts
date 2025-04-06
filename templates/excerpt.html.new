@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Excerpt: {{ excerpt.text[:30] }}... - Gutenberg Excerpts API{% endblock %}
+{% block title %}Excerpt: {{ excerpt.text[:30] }}... - Gutenberg Excerpts{% endblock %}
 
 {% block head %}
 <style>
@@ -130,3 +130,5 @@
     </div>
 </div>
 {% endblock %}
+
+{% block no_api_footer %}true{% endblock %}

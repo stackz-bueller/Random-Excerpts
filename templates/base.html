@@ -18,7 +18,7 @@
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('main.index') }}">
                 <i class="fas fa-book-open me-2"></i>
-                Gutenberg Excerpts API
+                {% if self.no_api_footer is defined %}Gutenberg Excerpts{% else %}Gutenberg Excerpts API{% endif %}
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
                 aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,6 +39,8 @@
                             <i class="fas fa-globe me-1"></i> Literary Travel
                         </a>
                     </li>
+                    {% if self.no_api_footer is not defined %}
+                    {% if self.no_api_footer is not defined %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/docs' %}active{% endif %}" href="{{ url_for('main.docs') }}">API Documentation</a>
                     </li>
@@ -46,6 +48,8 @@
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/api-key' %}active{% endif %}" href="{{ url_for('auth.manage_api_key') }}">API Key Management</a>
                     </li>
+                    {% endif %}
+                    {% endif %}
                     {% endif %}
                 </ul>
                 <ul class="navbar-nav">
@@ -102,13 +106,16 @@
                     <ul class="list-unstyled">
                         <li><a href="{{ url_for('main.index') }}" class="text-light">Home</a></li>
                         <li><a href="{{ url_for("travel.literary_travel_map") }}" class="text-light">Literary Travel Map</a></li>
+                        {% if self.no_api_footer is not defined %}
                         <li><a href="{{ url_for('main.docs') }}" class="text-light">API Documentation</a></li>
                         {% if current_user.is_authenticated %}
                         <li><a href="{{ url_for('auth.manage_api_key') }}" class="text-light">API Key Management</a></li>
                         {% endif %}
+                    {% endif %}
                         <li><a href="https://www.gutenberg.org" target="_blank" class="text-light">Project Gutenberg</a></li>
                     </ul>
                 </div>
+                {% if self.no_api_footer is not defined %}
                 <div class="col-md-3">
                     <h5>API Resources</h5>
                     <ul class="list-unstyled">
@@ -117,6 +124,15 @@
                         <li><a href="{{ url_for('api.list_genres') }}" class="text-light">Book Genres</a></li>
                     </ul>
                 </div>
+                {% else %}
+                <div class="col-md-3">
+                    <h5>More Excerpts</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="{{ url_for('excerpt.random_excerpt_page') }}" class="text-light">Random Excerpt</a></li>
+                        <li><a href="{{ url_for('travel.literary_travel_map') }}" class="text-light">Literary Map</a></li>
+                    </ul>
+                </div>
+                {% endif %}
             </div>
             <hr class="mt-4 mb-3">
             <div class="text-center">
