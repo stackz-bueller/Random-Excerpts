@@ -40,7 +40,6 @@
                         </a>
                     </li>
                     {% if self.no_api_footer is not defined %}
-                    {% if self.no_api_footer is not defined %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/docs' %}active{% endif %}" href="{{ url_for('main.docs') }}">API Documentation</a>
                     </li>
@@ -48,7 +47,6 @@
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/api-key' %}active{% endif %}" href="{{ url_for('auth.manage_api_key') }}">API Key Management</a>
                     </li>
-                    {% endif %}
                     {% endif %}
                     {% endif %}
                 </ul>
@@ -98,8 +96,8 @@
         <div class="container">
             <div class="row">
                 <div class="col-md-6">
-                    <h5>Gutenberg Excerpts API</h5>
-                    <p>An API for accessing random book excerpts from Project Gutenberg, the free ebook repository.</p>
+                    <h5>{% if self.no_api_footer is defined %}Gutenberg Excerpts{% else %}Gutenberg Excerpts API{% endif %}</h5>
+                    <p>{% if self.no_api_footer is defined %}A collection of excerpts{% else %}An API for accessing random book excerpts{% endif %} from Project Gutenberg, the free ebook repository.</p>
                 </div>
                 <div class="col-md-3">
                     <h5>Links</h5>
