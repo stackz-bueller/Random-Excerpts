@@ -9,7 +9,8 @@ from models import Book, Excerpt
 from app import db
 from gutenberg_parser import GutenbergParser
 from scheduler import update_catalog_job
-from migrate_sentiment import apply_migrations
+from migrate_sentiment import apply_migrations as apply_sentiment_migrations
+from migrate_visitor_table import apply_migrations as apply_visitor_migrations
 from mood_routes import register_mood_routes
 
 # Setup logging
@@ -62,9 +63,14 @@ def register_routes(app):
     # Create a function to initialize the database which we'll call right after
     def initialize_database():
         with app.app_context():
-            # Apply database migrations to add sentiment analysis fields
+            # Apply database migrations
             logger.info("Applying database migrations...")
-            apply_migrations()
+            
+            # Apply sentiment analysis migrations
+            apply_sentiment_migrations()
+            
+            # Apply visitor tracking table migrations
+            apply_visitor_migrations()
             
             # Check if the database is empty
             book_count = Book.query.count()
