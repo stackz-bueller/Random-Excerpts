@@ -194,7 +194,7 @@
         // Function to load book details when a marker is clicked
         function loadBookDetails(bookId) {
             {% if current_user.is_authenticated %}
-                fetch(`/api/book-location/${bookId}`)
+                fetch(`/travel/api/book/${bookId}`)
                     .then(response => response.json())
                     .then(book => {
                         // Hide placeholder and show book info

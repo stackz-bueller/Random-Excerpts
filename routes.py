@@ -486,7 +486,7 @@ def literary_travel_map():
 
 
 @travel_bp.route('/api/book-locations', methods=['GET'])
-@api_key_required
+@login_required
 def book_locations():
     """Return geographical data for books with location information"""
     try:
@@ -525,7 +525,7 @@ def book_locations():
 
 
 @travel_bp.route('/api/countries', methods=['GET'])
-@api_key_required
+@login_required
 def country_stats():
     """Return statistics about book origins by country"""
     try:
@@ -558,8 +558,8 @@ def country_stats():
         }), 500
 
 
-@api_bp.route('/book-location/<int:book_id>', methods=['GET'])
-@api_key_required
+@travel_bp.route('/api/book/<int:book_id>', methods=['GET'])
+@login_required
 def get_book_location(book_id):
     """Get location details for a specific book"""
     try:
