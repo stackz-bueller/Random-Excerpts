@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Embed Gutenberg Excerpts Widget - Gutenberg Excerpts API{% endblock %}
+{% block title %}Embed Literary Excerpts Widget - Nspxt{% endblock %}
 
 {% block content %}
 <div class="row mb-5">
     <div class="col-lg-8 offset-lg-2">
-        <h1 class="mb-4">Embed Gutenberg Excerpts on Your Website</h1>
+        <h1 class="mb-4">Embed Nspxt Literary Excerpts on Your Website</h1>
         
         <div class="alert alert-info">
             <i class="fas fa-info-circle me-2"></i> Use our RSS feed and widget to display beautiful literary excerpts on your website or blog.
@@ -93,11 +93,11 @@
             <div class="card-body">
                 <p>Add this code to your website where you want the widget to appear:</p>
                 
-                <pre class="bg-dark text-light p-3 rounded"><code>&lt;!-- Gutenberg Excerpts Widget --&gt;
-&lt;div class="gutenberg-excerpt-widget"&gt;&lt;/div&gt;
+                <pre class="bg-dark text-light p-3 rounded"><code>&lt;!-- Nspxt Literary Excerpts Widget --&gt;
+&lt;div class="nspxt-excerpt-widget"&gt;&lt;/div&gt;
 &lt;script&gt;
 // Optional: Configure the widget
-window.GutenbergExcerptConfig = {
+window.NspxtExcerptConfig = {
     theme: 'light',       // 'light' or 'dark'
     showTitle: true,      // Show book title
     showAuthor: true,     // Show author name
@@ -164,10 +164,10 @@ window.GutenbergExcerptConfig = {
         <p>Here's how the widget looks with default settings:</p>
         
         <!-- Demo Widget -->
-        <div class="gutenberg-excerpt-widget"></div>
+        <div class="nspxt-excerpt-widget"></div>
         <script>
             // Demo widget configuration
-            window.GutenbergExcerptConfig = {
+            window.NspxtExcerptConfig = {
                 theme: 'dark',
                 showTitle: true,
                 showAuthor: true,
@@ -190,7 +190,7 @@ window.GutenbergExcerptConfig = {
             .replace(/script&gt;/g, '<span class="text-warning">script</span><span class="text-danger">&gt;</span>')
             .replace(/&lt;\/script/g, '<span class="text-danger">&lt;/</span><span class="text-warning">script</span>')
             .replace(/window/g, '<span class="text-info">window</span>')
-            .replace(/GutenbergExcerptConfig/g, '<span class="text-success">GutenbergExcerptConfig</span>')
+            .replace(/NspxtExcerptConfig/g, '<span class="text-success">NspxtExcerptConfig</span>')
             .replace(/theme:/g, '<span class="text-primary">theme:</span>')
             .replace(/showTitle:/g, '<span class="text-primary">showTitle:</span>')
             .replace(/showAuthor:/g, '<span class="text-primary">showAuthor:</span>')
