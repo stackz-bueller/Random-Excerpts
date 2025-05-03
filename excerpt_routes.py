@@ -1,8 +1,8 @@
 import logging
 import time
-from datetime import datetime
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
-from models import db, Excerpt, Book, User
+from datetime import datetime, timedelta
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort
+from models import db, Excerpt, Book, User, VisitorTracker
 from sqlalchemy.orm import joinedload
 from functools import wraps
 
@@ -127,6 +127,92 @@ def view_excerpt(excerpt_id):
 
 
 # Thread functionality removed
+
+
+@excerpt_bp.route('/share')
+def social_share_excerpt():
+    """
+    Display a random excerpt page for social media sharing, 
+    with rate limiting (1 update per minute per visitor)
+    """
+    try:
+        logger.info("Starting social_share_excerpt function...")
+        
+        # Get visitor IP for rate limiting
+        visitor_ip = request.headers.get('X-Forwarded-For', request.remote_addr)
+        user_agent = request.headers.get('User-Agent', '')
+        
+        logger.info(f"Visitor from IP: {visitor_ip}")
+        
+        # Check if visitor exists in database
+        visitor = VisitorTracker.query.filter_by(ip_address=visitor_ip).first()
+        now = datetime.utcnow()
+        
+        if visitor:
+            # Update visit count
+            visitor.visit_count += 1
+            visitor.last_visit = now
+            visitor.user_agent = user_agent
+            
+            # Check if it's been less than 1 minute since their last social share
+            if visitor.last_social_share:
+                time_since_last_share = now - visitor.last_social_share
+                
+                if time_since_last_share < timedelta(minutes=1):
+                    logger.info(f"Rate limit applied: {time_since_last_share.total_seconds()} seconds since last share")
+                    
+                    # If they have a recent excerpt, redirect to that instead of generating new one
+                    # This way they still get content but we control the rate of new content generation
+                    seconds_remaining = 60 - time_since_last_share.total_seconds()
+                    flash(f"Please wait {int(seconds_remaining)} seconds before requesting a new excerpt.", "info")
+                    
+                    # Get the most recent excerpt in the database
+                    recent_excerpts = Excerpt.query.order_by(Excerpt.id.desc()).limit(20).all()
+                    if recent_excerpts:
+                        # Pick a random one from recent excerpts
+                        import random
+                        excerpt = random.choice(recent_excerpts)
+                        return redirect(url_for('excerpt.view_excerpt', excerpt_id=excerpt.id))
+                    
+                    # Fallback to homepage if no excerpts
+                    return redirect(url_for('main.index'))
+            
+            # It's been more than a minute, allow a new share
+            visitor.last_social_share = now
+            visitor.social_share_count += 1
+        else:
+            # First time visitor, create new record
+            visitor = VisitorTracker(
+                ip_address=visitor_ip,
+                user_agent=user_agent,
+                last_visit=now,
+                visit_count=1,
+                last_social_share=now,
+                social_share_count=1
+            )
+            db.session.add(visitor)
+        
+        # Commit the database changes
+        db.session.commit()
+        
+        # Get a random excerpt from the database, ensuring it's at least 200 characters long
+        excerpt = Excerpt.query.options(
+            joinedload(Excerpt.book)
+        ).filter(db.func.length(Excerpt.text) >= 200).order_by(db.func.random()).first()
+        
+        if not excerpt:
+            logger.warning("No excerpts available in the database")
+            flash("No excerpts available", "warning")
+            return redirect(url_for('main.index'))
+            
+        logger.info(f"Selected random excerpt with ID: {excerpt.id} for social sharing")
+        
+        # Add social media meta tags when rendering
+        return render_template('social_excerpt.html', excerpt=excerpt)
+    except Exception as e:
+        logger.error(f"Error in social_share_excerpt: {str(e)}")
+        flash(f"An error occurred: {str(e)}", "danger")
+        return redirect(url_for('main.index'))
 
 
 @excerpt_bp.route('/api/random', methods=['GET'])

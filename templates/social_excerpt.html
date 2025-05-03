@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}{{ excerpt.text[:50] }}... | {{ excerpt.book.title|truncate(40) }} - Nspxt{% endblock %}
+
+{% block head %}
+<meta property="og:title" content="{{ excerpt.book.title }} - Literary Excerpt | Nspxt" />
+<meta property="og:description" content="{{ excerpt.text|truncate(200) }}" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="{{ url_for('excerpt.view_excerpt', excerpt_id=excerpt.id, _external=True) }}" />
+{% if excerpt.book.author %}
+<meta property="article:author" content="{{ excerpt.book.author|format_author }}" />
+{% endif %}
+{% if excerpt.book.publication_year %}
+<meta property="article:published_time" content="{{ excerpt.book.publication_year }}" />
+{% endif %}
+
+<!-- Twitter Card data -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ excerpt.book.title }} - Literary Excerpt | Nspxt">
+<meta name="twitter:description" content="{{ excerpt.text|truncate(200) }}">
+
+<style>
+    .excerpt-container {
+        background-color: var(--bs-dark-bg-subtle);
+        border-radius: 10px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        position: relative;
+    }
+    
+    .excerpt-text {
+        font-size: 1.2rem;
+        line-height: 1.8;
+        font-style: italic;
+        position: relative;
+    }
+    
+    .excerpt-text::before {
+        content: "\201C";
+        font-size: 4rem;
+        position: absolute;
+        left: -2rem;
+        top: -1rem;
+        color: var(--bs-info);
+        opacity: 0.3;
+    }
+    
+    .excerpt-text::after {
+        content: "\201D";
+        font-size: 4rem;
+        position: absolute;
+        right: -1rem;
+        bottom: -3rem;
+        color: var(--bs-info);
+        opacity: 0.3;
+    }
+    
+    .book-info {
+        margin-top: 1.5rem;
+    }
+    
+    .share-buttons {
+        margin-top: 1.5rem;
+    }
+    
+    .share-button {
+        margin-right: 0.5rem;
+    }
+    
+    .rate-limit-notice {
+        font-size: 0.8rem;
+        opacity: 0.8;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="excerpt-container">
+                <div class="excerpt-text">
+                    {{ excerpt.text }}
+                </div>
+                <div class="book-info">
+                    <h5>{{ excerpt.book.title }}</h5>
+                    <p>by {{ excerpt.book.author|format_author }}</p>
+                    <div class="excerpt-position">
+                        {% if excerpt.position %}
+                        <small>Character length: {{ excerpt.text|length }}</small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Share Section -->
+            <div class="text-center mb-4">
+                <h5>Share this excerpt</h5>
+                <div class="share-buttons">
+                    <!-- Twitter/X -->
+                    <a href="https://twitter.com/intent/tweet?text={{ excerpt.text|truncate(100)|urlencode }}&url={{ url_for('excerpt.view_excerpt', excerpt_id=excerpt.id, _external=True)|urlencode }}" 
+                       target="_blank" class="btn btn-outline-info share-button">
+                        <i class="fab fa-twitter me-1"></i> Share on X
+                    </a>
+                    
+                    <!-- Facebook -->
+                    <a href="https://www.facebook.com/sharer/sharer.php?u={{ url_for('excerpt.view_excerpt', excerpt_id=excerpt.id, _external=True)|urlencode }}" 
+                       target="_blank" class="btn btn-outline-primary share-button">
+                        <i class="fab fa-facebook-f me-1"></i> Share
+                    </a>
+                    
+                    <!-- LinkedIn -->
+                    <a href="https://www.linkedin.com/shareArticle?mini=true&url={{ url_for('excerpt.view_excerpt', excerpt_id=excerpt.id, _external=True)|urlencode }}&title={{ excerpt.book.title|urlencode }}&summary={{ excerpt.text|truncate(100)|urlencode }}" 
+                       target="_blank" class="btn btn-outline-secondary share-button">
+                        <i class="fab fa-linkedin-in me-1"></i> Share
+                    </a>
+                </div>
+                <p class="rate-limit-notice mt-2">
+                    <i class="fas fa-info-circle me-1"></i> New excerpts are available once per minute
+                </p>
+            </div>
+            
+            <!-- Random Button -->
+            <div class="text-center mt-4 mb-4">
+                <a href="{{ url_for('excerpt.social_share_excerpt') }}" class="btn btn-info">
+                    <i class="fas fa-random me-2"></i> Another Random Excerpt
+                </a>
+            </div>
+            
+            <hr class="my-4">
+            
+            <!-- Book Details Card -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Book Details</h5>
+                    <a href="https://www.gutenberg.org/ebooks/{{ excerpt.book.gutenberg_id }}" target="_blank" class="btn btn-sm btn-outline-info">
+                        View on Project Gutenberg
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <dl class="row">
+                                <dt class="col-sm-3">Title</dt>
+                                <dd class="col-sm-9">{{ excerpt.book.title }}</dd>
+                                
+                                <dt class="col-sm-3">Author</dt>
+                                <dd class="col-sm-9">{{ excerpt.book.author|format_author }}</dd>
+                                
+                                <dt class="col-sm-3">Publication</dt>
+                                <dd class="col-sm-9">{{ excerpt.book.publication_year }}</dd>
+                                
+                                <dt class="col-sm-3">Language</dt>
+                                <dd class="col-sm-9">{{ excerpt.book.language }}</dd>
+                                
+                                <dt class="col-sm-3">Genres</dt>
+                                <dd class="col-sm-9">{{ excerpt.book.genres }}</dd>
+                            </dl>
+                        </div>
+                        <div class="col-md-4">
+                            {% if excerpt.book.latitude and excerpt.book.longitude %}
+                            <div class="card">
+                                <div class="card-header">
+                                    <i class="fas fa-map-marker-alt me-2"></i> Origin
+                                </div>
+                                <div class="card-body">
+                                    <p><strong>Location:</strong> {{ excerpt.book.origin_city }}, {{ excerpt.book.origin_country }}</p>
+                                    <a href="{{ url_for('travel.literary_travel_map') }}?book={{ excerpt.book.id }}" 
+                                        class="btn btn-sm btn-outline-info w-100">
+                                        <i class="fas fa-globe me-2"></i> View on Map
+                                    </a>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block no_api_footer %}true{% endblock %}

@@ -70,6 +70,19 @@ class Thread(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+class VisitorTracker(db.Model):
+    """Track visitor information for rate limiting"""
+    id = db.Column(db.Integer, primary_key=True)
+    ip_address = db.Column(db.String(45), nullable=False, index=True)  # IPv6 can be up to 45 chars
+    user_agent = db.Column(db.String(256), nullable=True)
+    last_visit = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+    visit_count = db.Column(db.Integer, default=1)
+    
+    # For social media shares
+    last_social_share = db.Column(db.DateTime, nullable=True)
+    social_share_count = db.Column(db.Integer, default=0)
+
+
 # Flask-Login callback to load a user from the database
 @login_manager.user_loader
 def load_user(user_id):
