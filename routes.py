@@ -21,8 +21,37 @@ main_bp = Blueprint('main', __name__)
 # Create blueprint for literary travel feature
 travel_bp = Blueprint('travel', __name__, url_prefix='/travel')
 
+def format_author_name(author_name):
+    """
+    Convert author name from 'Last, First' format to 'First Last'
+    
+    Examples:
+    - "Dickens, Charles" -> "Charles Dickens"
+    - "Unknown" -> "Unknown"
+    - "Carroll, Lewis," -> "Lewis Carroll"
+    """
+    if not author_name or ',' not in author_name:
+        return author_name
+        
+    # Split on first comma and handle potential trailing commas
+    parts = author_name.split(',', 1)
+    last_name = parts[0].strip()
+    first_name = parts[1].strip().rstrip(',')
+    
+    # Handle case where there are suffixes like "Jr." in the first name part
+    if ',' in first_name:
+        first_parts = first_name.split(',')
+        first_name = first_parts[0].strip()
+        suffix = first_parts[1].strip()
+        return f"{first_name} {last_name} {suffix}"
+    
+    return f"{first_name} {last_name}"
+
 def register_routes(app):
     """Register routes with the Flask app"""
+    # Register Jinja2 filter for author name formatting
+    app.jinja_env.filters['format_author'] = format_author_name
+    
     app.register_blueprint(api_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(travel_bp)

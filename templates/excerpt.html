@@ -62,7 +62,7 @@
             </div>
             <div class="book-info">
                 <h5>{{ excerpt.book.title }}</h5>
-                <p>by {{ excerpt.book.author }}</p>
+                <p>by {{ excerpt.book.author|format_author }}</p>
                 <div class="excerpt-position">
                     {% if excerpt.position %}
                     <small>Character length: {{ excerpt.text|length }}</small>
@@ -96,7 +96,7 @@
                             <dd class="col-sm-9">{{ excerpt.book.title }}</dd>
                             
                             <dt class="col-sm-3">Author</dt>
-                            <dd class="col-sm-9">{{ excerpt.book.author }}</dd>
+                            <dd class="col-sm-9">{{ excerpt.book.author|format_author }}</dd>
                             
                             <dt class="col-sm-3">Publication</dt>
                             <dd class="col-sm-9">{{ excerpt.book.publication_year }}</dd>
