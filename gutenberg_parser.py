@@ -334,7 +334,8 @@ class GutenbergParser:
                     break
                     
             # Check length and other criteria (not all uppercase, reasonable length)
-            if (50 <= len(p) <= 500 and not p.isupper() and not is_gutenberg_text and
+            # Minimum length is now 200 characters to ensure substantive excerpts
+            if (200 <= len(p) <= 500 and not p.isupper() and not is_gutenberg_text and
                 not re.search(r'\[.*\]', p)):  # Skip text in brackets (often notes)
                 valid_paragraphs.append(p)
         
@@ -355,7 +356,8 @@ class GutenbergParser:
                         is_gutenberg_text = True
                         break
                 
-                if (50 <= len(combined) <= 500 and not combined.isupper() and 
+                # Ensure combined sentences are also at least 200 characters
+                if (200 <= len(combined) <= 500 and not combined.isupper() and 
                     not is_gutenberg_text and not re.search(r'\[.*\]', combined)):
                     valid_paragraphs.append(combined)
         
@@ -394,7 +396,8 @@ class GutenbergParser:
                         excerpt_text = excerpt_text[:497] + "..."
                 
                 # Skip if excerpt is too short after processing
-                if len(excerpt_text) < 30:
+                # Ensure final excerpt length is at least 200 characters
+                if len(excerpt_text) < 200:
                     continue
                     
                 # Calculate approximate position as percentage through the book (for future reference)

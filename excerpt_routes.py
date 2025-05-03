@@ -78,10 +78,11 @@ def random_excerpt_page():
         # Get a random excerpt
         logger.info("Starting random_excerpt_page function...")
         
-        # Get a random excerpt from the database (using ORDER BY RANDOM() for better ID distribution)
+        # Get a random excerpt from the database, ensuring it's at least 200 characters long
+        # Using ORDER BY RANDOM() for better ID distribution
         excerpt = Excerpt.query.options(
             joinedload(Excerpt.book)
-        ).order_by(db.func.random()).first()
+        ).filter(db.func.length(Excerpt.text) >= 200).order_by(db.func.random()).first()
         
         logger.info(f"Using ORDER BY RANDOM() to select an excerpt")
         
@@ -135,9 +136,10 @@ def api_random_excerpt():
     # Get a random excerpt
     try:
         # Use ORDER BY RANDOM() for better ID distribution
+        # Ensure excerpts are at least 200 characters long
         excerpt = Excerpt.query.options(
             joinedload(Excerpt.book)
-        ).order_by(db.func.random()).first()
+        ).filter(db.func.length(Excerpt.text) >= 200).order_by(db.func.random()).first()
         
         if not excerpt:
             return jsonify({'error': 'No excerpts available', 'status': 404}), 404
