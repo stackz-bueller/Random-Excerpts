@@ -44,6 +44,7 @@ with app.app_context():
     from routes import register_routes
     from auth import register_auth_routes
     from excerpt_routes import register_excerpt_routes
+    from rss_feed import register_feed_routes
 
     # Create database tables if they don't exist
     db.create_all()
@@ -52,6 +53,7 @@ with app.app_context():
     register_routes(app)
     register_auth_routes(app)
     register_excerpt_routes(app)
+    register_feed_routes(app)
     
     # Initialize the admin user if not exists
     from models import User

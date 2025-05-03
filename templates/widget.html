@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}Embed Gutenberg Excerpts Widget - Gutenberg Excerpts API{% endblock %}
+
+{% block content %}
+<div class="row mb-5">
+    <div class="col-lg-8 offset-lg-2">
+        <h1 class="mb-4">Embed Gutenberg Excerpts on Your Website</h1>
+        
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i> Use our RSS feed and widget to display beautiful literary excerpts on your website or blog.
+        </div>
+        
+        <h2 class="mt-5">RSS Feed Options</h2>
+        <p>Our RSS feed provides random excerpts from our collection of classic literature. You can use this feed in any RSS reader or widget.</p>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Available Feed Formats</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>RSS 2.0 Feed</strong>
+                            <p class="mb-0 text-muted">Standard RSS format compatible with most readers</p>
+                        </div>
+                        <a href="{{ url_for('feed.get_rss_feed') }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                            <i class="fas fa-rss me-1"></i> Access Feed
+                        </a>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>Atom Feed</strong>
+                            <p class="mb-0 text-muted">Atom format for modern feed readers</p>
+                        </div>
+                        <a href="{{ url_for('feed.get_rss_feed', feed_type='atom') }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                            <i class="fas fa-rss me-1"></i> Access Feed
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <h3 class="mt-4">Feed URL Parameters</h3>
+        <p>Customize your feed with these query parameters:</p>
+        
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Parameter</th>
+                        <th>Description</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>limit</code></td>
+                        <td>Number of excerpts to include (1-50)</td>
+                        <td><a href="{{ url_for('feed.get_rss_feed', limit=5) }}" target="_blank"><code>?limit=5</code></a></td>
+                    </tr>
+                    <tr>
+                        <td><code>genre</code></td>
+                        <td>Filter by genre</td>
+                        <td><a href="{{ url_for('feed.get_rss_feed', genre='Fiction') }}" target="_blank"><code>?genre=Fiction</code></a></td>
+                    </tr>
+                    <tr>
+                        <td><code>author</code></td>
+                        <td>Filter by author</td>
+                        <td><a href="{{ url_for('feed.get_rss_feed', author='Twain') }}" target="_blank"><code>?author=Twain</code></a></td>
+                    </tr>
+                    <tr>
+                        <td><code>century</code></td>
+                        <td>Filter by century (e.g., 19 for 19th century)</td>
+                        <td><a href="{{ url_for('feed.get_rss_feed', century=19) }}" target="_blank"><code>?century=19</code></a></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="alert alert-secondary mt-3">
+            <strong>Example:</strong> <code>{{ request.host_url }}feed?limit=3&genre=Fiction&century=19</code>
+        </div>
+        
+        <h2 class="mt-5">Embed the Widget</h2>
+        <p>Our JavaScript widget makes it easy to display beautiful literary excerpts on your website or blog.</p>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Installation Instructions</h5>
+            </div>
+            <div class="card-body">
+                <p>Add this code to your website where you want the widget to appear:</p>
+                
+                <pre class="bg-dark text-light p-3 rounded"><code>&lt;!-- Gutenberg Excerpts Widget --&gt;
+&lt;div class="gutenberg-excerpt-widget"&gt;&lt;/div&gt;
+&lt;script&gt;
+// Optional: Configure the widget
+window.GutenbergExcerptConfig = {
+    theme: 'light',       // 'light' or 'dark'
+    showTitle: true,      // Show book title
+    showAuthor: true,     // Show author name
+    maxExcerpts: 1        // Number of excerpts to display
+};
+&lt;/script&gt;
+&lt;script src="{{ request.host_url }}widget.js"&gt;&lt;/script&gt;</code></pre>
+                
+                <h5 class="mt-4">Configuration Options</h5>
+                <p>Customize the widget appearance and behavior:</p>
+                
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Option</th>
+                                <th>Default</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>theme</code></td>
+                                <td><code>'light'</code></td>
+                                <td>Widget theme: <code>'light'</code> or <code>'dark'</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>showTitle</code></td>
+                                <td><code>true</code></td>
+                                <td>Show book title</td>
+                            </tr>
+                            <tr>
+                                <td><code>showAuthor</code></td>
+                                <td><code>true</code></td>
+                                <td>Show author name</td>
+                            </tr>
+                            <tr>
+                                <td><code>showBook</code></td>
+                                <td><code>true</code></td>
+                                <td>Show book information</td>
+                            </tr>
+                            <tr>
+                                <td><code>maxExcerpts</code></td>
+                                <td><code>1</code></td>
+                                <td>Number of excerpts to display</td>
+                            </tr>
+                            <tr>
+                                <td><code>refreshInterval</code></td>
+                                <td><code>86400</code></td>
+                                <td>Refresh interval in seconds (86400 = daily)</td>
+                            </tr>
+                            <tr>
+                                <td><code>feedUrl</code></td>
+                                <td><code>'{{ request.host_url }}feed'</code></td>
+                                <td>Custom feed URL with filters</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <h2 class="mt-5">Live Demo</h2>
+        <p>Here's how the widget looks with default settings:</p>
+        
+        <!-- Demo Widget -->
+        <div class="gutenberg-excerpt-widget"></div>
+        <script>
+            // Demo widget configuration
+            window.GutenbergExcerptConfig = {
+                theme: 'dark',
+                showTitle: true,
+                showAuthor: true,
+                maxExcerpts: 1
+            };
+        </script>
+        <script src="{{ url_for('feed.excerpt_widget_js') }}"></script>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Code highlighting
+    document.querySelectorAll('pre code').forEach(function(block) {
+        block.innerHTML = block.innerHTML
+            .replace(/&lt;/g, '<span class="text-danger">&lt;</span>')
+            .replace(/&gt;/g, '<span class="text-danger">&gt;</span>')
+            .replace(/&lt;script/g, '<span class="text-danger">&lt;</span><span class="text-warning">script</span>')
+            .replace(/script&gt;/g, '<span class="text-warning">script</span><span class="text-danger">&gt;</span>')
+            .replace(/&lt;\/script/g, '<span class="text-danger">&lt;/</span><span class="text-warning">script</span>')
+            .replace(/window/g, '<span class="text-info">window</span>')
+            .replace(/GutenbergExcerptConfig/g, '<span class="text-success">GutenbergExcerptConfig</span>')
+            .replace(/theme:/g, '<span class="text-primary">theme:</span>')
+            .replace(/showTitle:/g, '<span class="text-primary">showTitle:</span>')
+            .replace(/showAuthor:/g, '<span class="text-primary">showAuthor:</span>')
+            .replace(/maxExcerpts:/g, '<span class="text-primary">maxExcerpts:</span>')
+            .replace(/'light'/g, '<span class="text-success">\'light\'</span>')
+            .replace(/'dark'/g, '<span class="text-success">\'dark\'</span>')
+            .replace(/true/g, '<span class="text-info">true</span>')
+            .replace(/1/g, '<span class="text-warning">1</span>');
+    });
+</script>
+{% endblock %}
