@@ -86,7 +86,7 @@
         <h2 class="mt-5">Embed the Widget</h2>
         <p>Our JavaScript widget makes it easy to display beautiful literary excerpts on your website or blog.</p>
         
-        <div class="card mb-4">
+        <div class="card mb-4 excerpt-widget-card">
             <div class="card-header">
                 <h5 class="mb-0">Excerpt Widget Installation</h5>
             </div>
@@ -105,6 +105,10 @@ window.NspxtExcerptConfig = {
 };
 &lt;/script&gt;
 &lt;script src="{{ request.host_url }}widget.js"&gt;&lt;/script&gt;</code></pre>
+
+                <button class="btn btn-primary mt-2" onclick="copyExcerptWidgetCode()">
+                    <i class="fas fa-copy me-2"></i> Copy Excerpt Widget Code
+                </button>
             </div>
         </div>
         
@@ -246,6 +250,29 @@ window.NspxtExcerptConfig = {
         navigator.clipboard.writeText(text)
             .then(() => {
                 const button = document.querySelector('.map-widget-card button');
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-check me-2"></i> Copied!';
+                button.classList.replace('btn-primary', 'btn-success');
+                
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.classList.replace('btn-success', 'btn-primary');
+                }, 2000);
+            })
+            .catch(err => {
+                console.error('Error copying text: ', err);
+                alert('Failed to copy code. Please select and copy manually.');
+            });
+    }
+    
+    // Function to copy excerpt widget code to clipboard
+    function copyExcerptWidgetCode() {
+        const codeElement = document.querySelector('.excerpt-widget-card pre code');
+        const text = codeElement.textContent;
+        
+        navigator.clipboard.writeText(text)
+            .then(() => {
+                const button = document.querySelector('.excerpt-widget-card button');
                 const originalText = button.innerHTML;
                 button.innerHTML = '<i class="fas fa-check me-2"></i> Copied!';
                 button.classList.replace('btn-primary', 'btn-success');

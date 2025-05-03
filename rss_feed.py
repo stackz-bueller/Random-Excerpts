@@ -7,6 +7,7 @@ import datetime
 from flask import url_for, request
 from feedgenerator import Atom1Feed, Rss201rev2Feed
 from models import Excerpt, Book, db
+from routes import format_author_name
 
 def get_excerpts_for_feed(limit=10, genre=None, author=None, century=None):
     """
@@ -75,17 +76,18 @@ def generate_rss_feed(excerpts, feed_type='rss'):
             # Default to current date if publication year is not available
             pub_date = datetime.datetime.utcnow()
         
-        # Create description with book metadata
+        # Format author name and create description with book metadata
+        formatted_author = format_author_name(book.author)
         description = f"""
         <blockquote>{excerpt.text}</blockquote>
-        <p><strong>From:</strong> {book.title} by {book.author}</p>
+        <p><strong>From:</strong> {book.title} by {formatted_author}</p>
         <p><strong>Published:</strong> {book.publication_year}</p>
         <p><strong>Length:</strong> {len(excerpt.text)} characters</p>
         """
         
         # Add the item to the feed
         feed.add_item(
-            title=f'"{excerpt.text[:50]}..." - {book.author}',
+            title=f'"{excerpt.text[:50]}..." - {formatted_author}',
             link=excerpt_url,
             description=description,
             unique_id=unique_id,
