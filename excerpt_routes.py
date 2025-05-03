@@ -140,70 +140,66 @@ def create_social_share_excerpt():
     try:
         logger.info("Starting social_share_excerpt function...")
         
-        # Get visitor IP for rate limiting
-        # Extract only the first IP from X-Forwarded-For to avoid exceeding field length
-        forwarded_ips = request.headers.get('X-Forwarded-For', '')
-        if forwarded_ips:
-            # Take only the first IP in the chain
-            visitor_ip = forwarded_ips.split(',')[0].strip()
-        else:
-            visitor_ip = request.remote_addr
-            
-        # Truncate IP if it's still too long (shouldn't happen with IPv4/IPv6)
-        if len(visitor_ip) > 45:
-            visitor_ip = visitor_ip[:45]
-            
-        user_agent = request.headers.get('User-Agent', '')
+        # Use the visitor tracking middleware to get visitor info
+        # The visitor object is already available in g.visitor
+        from flask import g
         
-        logger.info(f"Visitor from IP: {visitor_ip}")
-        
-        # Check if visitor exists in database
-        visitor = VisitorTracker.query.filter_by(ip_address=visitor_ip).first()
+        visitor = g.visitor
         now = datetime.utcnow()
         
-        if visitor:
-            # Update visit count
-            visitor.visit_count += 1
-            visitor.last_visit = now
-            visitor.user_agent = user_agent
+        if not visitor:
+            # This shouldn't happen as middleware creates the visitor, but just in case
+            logger.warning("Visitor tracking middleware failed, creating visitor manually")
+            from middleware import get_client_ip
+            visitor_ip = get_client_ip()
+            user_agent = request.headers.get('User-Agent', '')[:256]
             
-            # Check if it's been less than 1 minute since their last social share
-            if visitor.last_social_share:
-                time_since_last_share = now - visitor.last_social_share
+            # Check if visitor exists in database
+            visitor = VisitorTracker.query.filter_by(ip_address=visitor_ip).first()
+            
+            if visitor:
+                # Update existing visitor
+                visitor.visit_count += 1
+                visitor.last_visit = now
+                visitor.user_agent = user_agent
+            else:
+                # Create new visitor
+                visitor = VisitorTracker(
+                    ip_address=visitor_ip,
+                    user_agent=user_agent,
+                    last_visit=now,
+                    visit_count=1,
+                    social_share_count=0,
+                    last_social_share=None
+                )
+                db.session.add(visitor)
+            
+        # Check for rate limiting (1 social share per minute)
+        if visitor.last_social_share:
+            time_since_last_share = now - visitor.last_social_share
+            
+            if time_since_last_share < timedelta(minutes=1):
+                logger.info(f"Rate limit applied: {time_since_last_share.total_seconds()} seconds since last share")
                 
-                if time_since_last_share < timedelta(minutes=1):
-                    logger.info(f"Rate limit applied: {time_since_last_share.total_seconds()} seconds since last share")
-                    
-                    # If they have a recent excerpt, redirect to that instead of generating new one
-                    # This way they still get content but we control the rate of new content generation
-                    seconds_remaining = 60 - time_since_last_share.total_seconds()
-                    flash(f"Please wait {int(seconds_remaining)} seconds before requesting a new excerpt.", "info")
-                    
-                    # Get the most recent excerpt in the database
-                    recent_excerpts = Excerpt.query.order_by(Excerpt.id.desc()).limit(20).all()
-                    if recent_excerpts:
-                        # Pick a random one from recent excerpts
-                        import random
-                        excerpt = random.choice(recent_excerpts)
-                        return redirect(url_for('excerpt.view_excerpt', excerpt_id=excerpt.id))
-                    
-                    # Fallback to homepage if no excerpts
-                    return redirect(url_for('main.index'))
-            
-            # It's been more than a minute, allow a new share
-            visitor.last_social_share = now
-            visitor.social_share_count += 1
-        else:
-            # First time visitor, create new record
-            visitor = VisitorTracker(
-                ip_address=visitor_ip,
-                user_agent=user_agent,
-                last_visit=now,
-                visit_count=1,
-                last_social_share=now,
-                social_share_count=1
-            )
-            db.session.add(visitor)
+                # If they have a recent excerpt, redirect to that instead of generating new one
+                # This way they still get content but we control the rate of new content generation
+                seconds_remaining = 60 - time_since_last_share.total_seconds()
+                flash(f"Please wait {int(seconds_remaining)} seconds before requesting a new excerpt.", "info")
+                
+                # Get the most recent excerpt in the database
+                recent_excerpts = Excerpt.query.order_by(Excerpt.id.desc()).limit(20).all()
+                if recent_excerpts:
+                    # Pick a random one from recent excerpts
+                    import random
+                    excerpt = random.choice(recent_excerpts)
+                    return redirect(url_for('excerpt.view_social_share', excerpt_id=excerpt.id))
+                
+                # Fallback to homepage if no excerpts
+                return redirect(url_for('main.index'))
+        
+        # It's been more than a minute or first share, allow a new share
+        visitor.last_social_share = now
+        visitor.social_share_count = visitor.social_share_count + 1 if visitor.social_share_count else 1
         
         # Commit the database changes
         db.session.commit()
@@ -237,18 +233,9 @@ def view_social_share(excerpt_id):
     try:
         logger.info(f"Starting view_social_share for excerpt_id: {excerpt_id}")
         
-        # Log IP for analytics, applying the same fix for long X-Forwarded-For chains
-        forwarded_ips = request.headers.get('X-Forwarded-For', '')
-        if forwarded_ips:
-            visitor_ip = forwarded_ips.split(',')[0].strip()
-        else:
-            visitor_ip = request.remote_addr
-            
-        # Truncate IP if too long
-        if len(visitor_ip) > 45:
-            visitor_ip = visitor_ip[:45]
-            
-        logger.info(f"Social share view from IP: {visitor_ip}")
+        # Use the visitor tracking middleware to get visitor info
+        from flask import g
+        logger.info(f"Social share view from IP: {g.visitor_ip}")
         
         # Fetch the excerpt with book data in a single query to optimize performance
         excerpt = Excerpt.query.options(
