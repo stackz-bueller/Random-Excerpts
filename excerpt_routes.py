@@ -141,7 +141,18 @@ def create_social_share_excerpt():
         logger.info("Starting social_share_excerpt function...")
         
         # Get visitor IP for rate limiting
-        visitor_ip = request.headers.get('X-Forwarded-For', request.remote_addr)
+        # Extract only the first IP from X-Forwarded-For to avoid exceeding field length
+        forwarded_ips = request.headers.get('X-Forwarded-For', '')
+        if forwarded_ips:
+            # Take only the first IP in the chain
+            visitor_ip = forwarded_ips.split(',')[0].strip()
+        else:
+            visitor_ip = request.remote_addr
+            
+        # Truncate IP if it's still too long (shouldn't happen with IPv4/IPv6)
+        if len(visitor_ip) > 45:
+            visitor_ip = visitor_ip[:45]
+            
         user_agent = request.headers.get('User-Agent', '')
         
         logger.info(f"Visitor from IP: {visitor_ip}")
@@ -225,6 +236,19 @@ def view_social_share(excerpt_id):
     """
     try:
         logger.info(f"Starting view_social_share for excerpt_id: {excerpt_id}")
+        
+        # Log IP for analytics, applying the same fix for long X-Forwarded-For chains
+        forwarded_ips = request.headers.get('X-Forwarded-For', '')
+        if forwarded_ips:
+            visitor_ip = forwarded_ips.split(',')[0].strip()
+        else:
+            visitor_ip = request.remote_addr
+            
+        # Truncate IP if too long
+        if len(visitor_ip) > 45:
+            visitor_ip = visitor_ip[:45]
+            
+        logger.info(f"Social share view from IP: {visitor_ip}")
         
         # Fetch the excerpt with book data in a single query to optimize performance
         excerpt = Excerpt.query.options(
