@@ -1,5 +1,5 @@
 """
-RSS Feed module for Gutenberg Excerpts API
+RSS Feed module for Nspxt Literary Excerpts
 Generates RSS feeds of random excerpts for use in widgets
 """
 
@@ -42,16 +42,16 @@ def generate_rss_feed(excerpts, feed_type='rss'):
     
     if feed_type == 'atom':
         feed = Atom1Feed(
-            title="Gutenberg Excerpts Feed",
+            title="Nspxt Literary Excerpts",
             link=f"{host}{url_for('main.index')}",
             description="Daily literary excerpts from Project Gutenberg",
             language="en",
-            author_name="Gutenberg Excerpts API",
+            author_name="Nspxt",
             feed_url=f"{host}{url_for('feed.get_rss_feed', feed_type='atom')}"
         )
     else:  # Default to RSS 2.0
         feed = Rss201rev2Feed(
-            title="Gutenberg Excerpts Feed",
+            title="Nspxt Literary Excerpts",
             link=f"{host}{url_for('main.index')}",
             description="Daily literary excerpts from Project Gutenberg",
             language="en",
@@ -65,7 +65,7 @@ def generate_rss_feed(excerpts, feed_type='rss'):
         excerpt_url = f"{host}{url_for('excerpt.view_excerpt', excerpt_id=excerpt.id)}"
         
         # Create a unique ID for each entry
-        unique_id = f"excerpt:{excerpt.id}@gutenberg-excerpts"
+        unique_id = f"excerpt:{excerpt.id}@nspxt"
         
         # Format publication date (use book publication year if available)
         if book.publication_year:
@@ -146,7 +146,7 @@ def register_feed_routes(app):
         (function() {
             // Configuration (can be overridden by the user)
             var config = {
-                selector: '.gutenberg-excerpt-widget',
+                selector: '.nspxt-excerpt-widget',
                 feedUrl: '{{host}}{{feed_url}}',
                 refreshInterval: 86400, // Default: refresh once a day (in seconds)
                 showTitle: true,
@@ -157,9 +157,9 @@ def register_feed_routes(app):
             };
             
             // Override defaults with user configuration
-            if (window.GutenbergExcerptConfig) {
-                for (var key in window.GutenbergExcerptConfig) {
-                    config[key] = window.GutenbergExcerptConfig[key];
+            if (window.NspxtExcerptConfig) {
+                for (var key in window.NspxtExcerptConfig) {
+                    config[key] = window.NspxtExcerptConfig[key];
                 }
             }
             
@@ -195,7 +195,7 @@ def register_feed_routes(app):
                 
                 // Create HTML for each widget
                 widgets.forEach(function(widget) {
-                    var html = '<div class="gutenberg-excerpts-container theme-' + config.theme + '">';
+                    var html = '<div class="nspxt-excerpts-container theme-' + config.theme + '">';
                     
                     for (var i = 0; i < maxItems; i++) {
                         var item = items[i];
@@ -231,7 +231,7 @@ def register_feed_routes(app):
                         
                         html += '<div class="excerpt-footer">';
                         html += '<a href="' + link + '" target="_blank" class="read-more">Read more</a>';
-                        html += '<a href="{{host}}{{index_url}}" target="_blank" class="powered-by">Powered by Gutenberg Excerpts</a>';
+                        html += '<a href="{{host}}{{index_url}}" target="_blank" class="powered-by">Powered by Nspxt</a>';
                         html += '</div>';
                         html += '</div>';
                     }
@@ -240,7 +240,7 @@ def register_feed_routes(app):
                     
                     // Add CSS
                     html += '<style>';
-                    html += '.gutenberg-excerpts-container { font-family: Georgia, serif; padding: 1rem; border-radius: 5px; margin: 1rem 0; }';
+                    html += '.nspxt-excerpts-container { font-family: Georgia, serif; padding: 1rem; border-radius: 5px; margin: 1rem 0; }';
                     html += '.theme-light { background-color: #f8f9fa; color: #212529; border: 1px solid #dee2e6; }';
                     html += '.theme-dark { background-color: #343a40; color: #f8f9fa; border: 1px solid #495057; }';
                     html += '.excerpt-item { margin-bottom: 1rem; }';
