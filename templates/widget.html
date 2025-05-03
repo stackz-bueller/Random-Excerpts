@@ -108,7 +108,7 @@ window.NspxtExcerptConfig = {
             </div>
         </div>
         
-        <div class="card mb-4">
+        <div class="card mb-4 map-widget-card">
             <div class="card-header">
                 <h5 class="mb-0">Literary Travel Map Widget</h5>
             </div>
@@ -129,9 +129,14 @@ window.NspxtExcerptConfig = {
                 </button>
             </div>
         </div>
-                
-                <h5 class="mt-4">Configuration Options</h5>
-                <p>Customize the widget appearance and behavior:</p>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Excerpt Widget Configuration</h5>
+            </div>
+            <div class="card-body">
+                <h5 class="mt-0">Configuration Options</h5>
+                <p>Customize the excerpt widget appearance and behavior:</p>
                 
                 <div class="table-responsive">
                     <table class="table table-striped">
@@ -235,12 +240,12 @@ window.NspxtExcerptConfig = {
     
     // Function to copy map widget code to clipboard
     function copyMapWidgetCode() {
-        const codeElement = document.querySelector('.card:nth-of-type(3) pre code');
+        const codeElement = document.querySelector('.map-widget-card pre code');
         const text = codeElement.textContent;
         
         navigator.clipboard.writeText(text)
             .then(() => {
-                const button = document.querySelector('.card:nth-of-type(3) button');
+                const button = document.querySelector('.map-widget-card button');
                 const originalText = button.innerHTML;
                 button.innerHTML = '<i class="fas fa-check me-2"></i> Copied!';
                 button.classList.replace('btn-primary', 'btn-success');
