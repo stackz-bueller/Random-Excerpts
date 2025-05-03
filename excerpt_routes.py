@@ -130,11 +130,11 @@ def view_excerpt(excerpt_id):
 # Thread functionality removed
 
 
-@excerpt_bp.route('/share')
+@excerpt_bp.route('/share/create')
 @login_required
-def social_share_excerpt():
+def create_social_share_excerpt():
     """
-    Display a random excerpt page for social media sharing, 
+    Create a new random excerpt for social media sharing and redirect to the shareable page,
     with rate limiting (1 update per minute per visitor)
     """
     try:
@@ -209,10 +209,39 @@ def social_share_excerpt():
             
         logger.info(f"Selected random excerpt with ID: {excerpt.id} for social sharing")
         
+        # Redirect to the shareable page which anyone can access
+        return redirect(url_for('excerpt.view_social_share', excerpt_id=excerpt.id))
+    except Exception as e:
+        logger.error(f"Error in create_social_share_excerpt: {str(e)}")
+        flash(f"An error occurred: {str(e)}", "danger")
+        return redirect(url_for('main.index'))
+
+
+@excerpt_bp.route('/share/<int:excerpt_id>')
+def view_social_share(excerpt_id):
+    """
+    Display a social share excerpt page that can be viewed by anyone,
+    including visitors from social media who aren't logged in
+    """
+    try:
+        logger.info(f"Starting view_social_share for excerpt_id: {excerpt_id}")
+        
+        # Fetch the excerpt with book data in a single query to optimize performance
+        excerpt = Excerpt.query.options(
+            joinedload(Excerpt.book)
+        ).get(excerpt_id)
+        
+        if not excerpt:
+            logger.error(f"No excerpt found with ID: {excerpt_id}")
+            flash("Excerpt not found", "danger")
+            return redirect(url_for('main.index'))
+            
+        logger.info(f"Found excerpt: {excerpt.id} from book: {excerpt.book.title} for social share view")
+        
         # Add social media meta tags when rendering
         return render_template('social_excerpt.html', excerpt=excerpt)
     except Exception as e:
-        logger.error(f"Error in social_share_excerpt: {str(e)}")
+        logger.error(f"Error in view_social_share: {str(e)}")
         flash(f"An error occurred: {str(e)}", "danger")
         return redirect(url_for('main.index'))
 
