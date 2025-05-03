@@ -39,6 +39,11 @@
                             <i class="fas fa-globe me-1"></i> Literary Travel
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/mood/' %}active{% endif %}" href="{{ url_for('mood.mood_visualization') }}">
+                            <i class="fas fa-palette me-1"></i> Book Mood
+                        </a>
+                    </li>
                     {% if self.no_api_footer is not defined %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/docs' %}active{% endif %}" href="{{ url_for('main.docs') }}">API Documentation</a>
@@ -109,6 +114,7 @@
                     <ul class="list-unstyled">
                         <li><a href="{{ url_for('main.index') }}" class="text-light">Home</a></li>
                         <li><a href="{{ url_for("travel.literary_travel_map") }}" class="text-light">Literary Travel Map</a></li>
+                        <li><a href="{{ url_for("mood.mood_visualization") }}" class="text-light">Book Mood</a></li>
                         {% if self.no_api_footer is not defined %}
                         <li><a href="{{ url_for('main.docs') }}" class="text-light">API Documentation</a></li>
                         <li><a href="{{ url_for('main.widget_documentation') }}" class="text-light">Widget & RSS Feed</a></li>
@@ -134,6 +140,7 @@
                     <ul class="list-unstyled">
                         <li><a href="{{ url_for('excerpt.random_excerpt_page') }}" class="text-light">Random Excerpt</a></li>
                         <li><a href="{{ url_for('travel.literary_travel_map') }}" class="text-light">Literary Map</a></li>
+                        <li><a href="{{ url_for('mood.mood_visualization') }}" class="text-light">Book Mood</a></li>
                     </ul>
                 </div>
                 {% endif %}

@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+
+{% block title %}Book Mood Visualization - Nspxt{% endblock %}
+
+{% block head %}
+  {{ super() }}
+  <style>
+    .mood-card {
+      position: relative;
+      transition: all 1.5s ease;
+      border: none;
+      overflow: hidden;
+      height: 250px;
+    }
+    
+    .mood-background {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.25;
+      transition: background-color 1.5s ease;
+      z-index: 0;
+    }
+    
+    .mood-content {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .mood-excerpt {
+      font-style: italic;
+      margin-bottom: 1rem;
+      flex-grow: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 5;
+      -webkit-box-orient: vertical;
+    }
+    
+    .mood-metadata {
+      font-size: 0.8rem;
+      color: var(--bs-secondary-color);
+    }
+    
+    .mood-filter {
+      cursor: pointer;
+    }
+    
+    .mood-filter.active {
+      font-weight: bold;
+      text-decoration: underline;
+    }
+    
+    .mood-score-indicator {
+      height: 4px;
+      margin-top: 0.5rem;
+      border-radius: 2px;
+      transition: background-color 1.5s ease;
+    }
+    
+    .mood-loading {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 300px;
+    }
+
+    .mood-container {
+      min-height: 60vh;
+    }
+    
+    /* Animated transitions */
+    .fade-enter {
+      opacity: 0;
+    }
+    .fade-enter-active {
+      opacity: 1;
+      transition: opacity 1s ease-in;
+    }
+    .fade-exit {
+      opacity: 1;
+    }
+    .fade-exit-active {
+      opacity: 0;
+      transition: opacity 1s ease-out;
+    }
+
+    /* Tone labels */
+    .mood-label {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.25rem;
+      font-size: 0.75rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+    
+    .mood-label-very-negative {
+      background-color: rgba(220, 53, 69, 0.2);
+      color: var(--bs-danger);
+    }
+    
+    .mood-label-negative {
+      background-color: rgba(253, 126, 20, 0.2);
+      color: var(--bs-orange);
+    }
+    
+    .mood-label-neutral {
+      background-color: rgba(255, 193, 7, 0.2);
+      color: var(--bs-warning);
+    }
+    
+    .mood-label-positive {
+      background-color: rgba(25, 135, 84, 0.2);
+      color: var(--bs-success);
+    }
+    
+    .mood-label-very-positive {
+      background-color: rgba(13, 110, 253, 0.2);
+      color: var(--bs-primary);
+    }
+
+    .spinner-border {
+      width: 3rem;
+      height: 3rem;
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+  <h1 class="display-4 mb-4">Book Mood Visualization</h1>
+  
+  <p class="lead mb-5">
+    Experience the emotional journey through literature with our mood visualization. 
+    Each excerpt is analyzed for its emotional tone, from deeply negative to highly positive,
+    and displayed with colors that reflect the sentiment.
+  </p>
+
+  <!-- Filter Controls -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <h5 class="card-title mb-3">Filter by:</h5>
+      
+      <div class="row g-3">
+        <!-- Genre Filter -->
+        <div class="col-md-4">
+          <label for="genreFilter" class="form-label">Genre:</label>
+          <select class="form-select" id="genreFilter">
+            <option value="">All Genres</option>
+            <!-- Genres loaded via JavaScript -->
+          </select>
+        </div>
+        
+        <!-- Book Filter -->
+        <div class="col-md-4">
+          <label for="bookFilter" class="form-label">Book:</label>
+          <select class="form-select" id="bookFilter">
+            <option value="">All Books</option>
+            <!-- Books loaded via JavaScript -->
+          </select>
+        </div>
+        
+        <!-- Mood Filter -->
+        <div class="col-md-4">
+          <label for="moodFilter" class="form-label">Emotional Tone:</label>
+          <select class="form-select" id="moodFilter">
+            <option value="">All Tones</option>
+            <option value="Very Negative">Very Negative</option>
+            <option value="Negative">Negative</option>
+            <option value="Neutral">Neutral</option>
+            <option value="Positive">Positive</option>
+            <option value="Very Positive">Very Positive</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Indicator -->
+  <div id="loadingIndicator" class="mood-loading">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <!-- Mood Cards Container -->
+  <div id="moodContainer" class="row g-4 mood-container" style="display: none;">
+    <!-- Cards will be added here via JavaScript -->
+  </div>
+  
+  <!-- No Results Message -->
+  <div id="noResults" class="alert alert-info text-center my-5" style="display: none;">
+    No excerpts found matching your filter criteria.
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // DOM elements
+    const moodContainer = document.getElementById('moodContainer');
+    const loadingIndicator = document.getElementById('loadingIndicator');
+    const noResults = document.getElementById('noResults');
+    const genreFilter = document.getElementById('genreFilter');
+    const bookFilter = document.getElementById('bookFilter');
+    const moodFilter = document.getElementById('moodFilter');
+    
+    // State
+    let excerpts = [];
+    let genres = [];
+    let books = [];
+    let currentFilters = {
+      genre: '',
+      book_id: '',
+      mood: ''
+    };
+    
+    // Load initial data and set up filters
+    loadFilters();
+    loadExcerpts();
+    
+    // Set up event listeners for filters
+    genreFilter.addEventListener('change', function() {
+      currentFilters.genre = this.value;
+      loadExcerpts();
+    });
+    
+    bookFilter.addEventListener('change', function() {
+      currentFilters.book_id = this.value;
+      loadExcerpts();
+    });
+    
+    moodFilter.addEventListener('change', function() {
+      currentFilters.mood = this.value;
+      loadExcerpts();
+    });
+    
+    // Functions
+    function loadFilters() {
+      // Load genres
+      fetch('/mood/genres')
+        .then(response => response.json())
+        .then(data => {
+          genres = data.genres;
+          genreFilter.innerHTML = '<option value="">All Genres</option>';
+          genres.forEach(genre => {
+            const option = document.createElement('option');
+            option.value = genre;
+            option.textContent = genre;
+            genreFilter.appendChild(option);
+          });
+        })
+        .catch(error => console.error('Error loading genres:', error));
+      
+      // Load books
+      fetch('/mood/books')
+        .then(response => response.json())
+        .then(data => {
+          books = data.books;
+          bookFilter.innerHTML = '<option value="">All Books</option>';
+          books.forEach(book => {
+            const option = document.createElement('option');
+            option.value = book.id;
+            option.textContent = book.title;
+            bookFilter.appendChild(option);
+          });
+        })
+        .catch(error => console.error('Error loading books:', error));
+    }
+    
+    function loadExcerpts() {
+      // Show loading indicator
+      loadingIndicator.style.display = 'flex';
+      moodContainer.style.display = 'none';
+      noResults.style.display = 'none';
+      
+      // Build query string from filters
+      let queryParams = new URLSearchParams();
+      if (currentFilters.genre) queryParams.append('genre', currentFilters.genre);
+      if (currentFilters.book_id) queryParams.append('book_id', currentFilters.book_id);
+      if (currentFilters.mood) queryParams.append('mood', currentFilters.mood);
+      queryParams.append('limit', '30');  // Limit to 30 excerpts
+      
+      // Fetch excerpts
+      fetch(`/mood/data?${queryParams.toString()}`)
+        .then(response => response.json())
+        .then(data => {
+          excerpts = data.excerpts;
+          
+          // Hide loading indicator
+          loadingIndicator.style.display = 'none';
+          
+          if (excerpts.length === 0) {
+            // Show no results message
+            noResults.style.display = 'block';
+            moodContainer.style.display = 'none';
+          } else {
+            // Show excerpts
+            noResults.style.display = 'none';
+            moodContainer.style.display = 'flex';
+            renderExcerpts();
+            
+            // Start mood transition animation
+            startMoodTransitions();
+          }
+        })
+        .catch(error => {
+          console.error('Error loading excerpts:', error);
+          loadingIndicator.style.display = 'none';
+        });
+    }
+    
+    function renderExcerpts() {
+      // Clear container
+      moodContainer.innerHTML = '';
+      
+      // Add excerpt cards
+      excerpts.forEach((excerpt, index) => {
+        const card = document.createElement('div');
+        card.className = 'col-md-4 mb-4';
+        card.innerHTML = `
+          <div class="card mood-card" data-index="${index}">
+            <div class="mood-background" style="background-color: ${excerpt.sentiment.color};"></div>
+            <div class="mood-content">
+              <div class="mood-label mood-label-${excerpt.sentiment.mood.toLowerCase().replace(' ', '-')}">
+                ${excerpt.sentiment.mood}
+              </div>
+              <div class="mood-excerpt">${excerpt.text}</div>
+              <div class="mood-metadata">
+                <strong>${excerpt.book.title}</strong> by ${excerpt.book.author}
+              </div>
+              <div class="mood-score-indicator" style="background-color: ${excerpt.sentiment.color};"></div>
+            </div>
+          </div>
+        `;
+        moodContainer.appendChild(card);
+      });
+    }
+    
+    function startMoodTransitions() {
+      // Create a copy of the excerpts array
+      const excerptsCopy = [...excerpts];
+      
+      // Shuffle the array to randomize transitions
+      for (let i = excerptsCopy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [excerptsCopy[i], excerptsCopy[j]] = [excerptsCopy[j], excerptsCopy[i]];
+      }
+      
+      // Set up periodic transitions to random excerpts
+      setInterval(() => {
+        // Get a random excerpt
+        const randomIndex = Math.floor(Math.random() * excerptsCopy.length);
+        const randomExcerpt = excerptsCopy[randomIndex];
+        
+        // Find a random card to update
+        const cards = document.querySelectorAll('.mood-card');
+        if (cards.length === 0) return;
+        
+        const randomCardIndex = Math.floor(Math.random() * cards.length);
+        const randomCard = cards[randomCardIndex];
+        
+        // Update the card with new excerpt data
+        const currentIndex = parseInt(randomCard.dataset.index);
+        const newIndex = (currentIndex + 1) % excerpts.length;
+        const newExcerpt = excerpts[newIndex];
+        
+        // Update background and indicator colors
+        const background = randomCard.querySelector('.mood-background');
+        const indicator = randomCard.querySelector('.mood-score-indicator');
+        const label = randomCard.querySelector('.mood-label');
+        
+        // Smoothly transition to new color
+        background.style.backgroundColor = newExcerpt.sentiment.color;
+        indicator.style.backgroundColor = newExcerpt.sentiment.color;
+        
+        // Update text content
+        randomCard.querySelector('.mood-excerpt').textContent = newExcerpt.text;
+        randomCard.querySelector('.mood-metadata').innerHTML = 
+          `<strong>${newExcerpt.book.title}</strong> by ${newExcerpt.book.author}`;
+        
+        // Update mood label
+        label.className = `mood-label mood-label-${newExcerpt.sentiment.mood.toLowerCase().replace(' ', '-')}`;
+        label.textContent = newExcerpt.sentiment.mood;
+        
+        // Update index
+        randomCard.dataset.index = newIndex;
+      }, 3000); // Change every 3 seconds
+    }
+  });
+</script>
+{% endblock %}
