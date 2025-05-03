@@ -161,7 +161,7 @@ def random_excerpt():
                 'language': book.language,
                 'genres': book.genres.split(', ') if book.genres else []
             },
-            'attribution': f"Excerpt from {book.title} by {book.author}, from Project Gutenberg",
+            'attribution': f"Excerpt from {book.title} by {book.author}, provided by Nspxt",
             'gutenberg_url': f"https://www.gutenberg.org/ebooks/{book.gutenberg_id}"
         }
         
