@@ -48,6 +48,11 @@ def index():
     return render_template('index.html')
 
 
+@main_bp.route('/widget')
+def widget_documentation():
+    """Render the widget/RSS feed documentation page"""
+    return render_template('widget.html')
+
 @main_bp.route('/docs')
 def docs():
     """Render API documentation"""

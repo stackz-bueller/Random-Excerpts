@@ -43,6 +43,11 @@
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/docs' %}active{% endif %}" href="{{ url_for('main.docs') }}">API Documentation</a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/widget' %}active{% endif %}" href="{{ url_for('main.widget_documentation') }}">
+                            <i class="fas fa-rss me-1"></i> Widget & RSS
+                        </a>
+                    </li>
                     {% if current_user.is_authenticated %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/api-key' %}active{% endif %}" href="{{ url_for('auth.manage_api_key') }}">API Key Management</a>
@@ -106,6 +111,7 @@
                         <li><a href="{{ url_for("travel.literary_travel_map") }}" class="text-light">Literary Travel Map</a></li>
                         {% if self.no_api_footer is not defined %}
                         <li><a href="{{ url_for('main.docs') }}" class="text-light">API Documentation</a></li>
+                        <li><a href="{{ url_for('main.widget_documentation') }}" class="text-light">Widget & RSS Feed</a></li>
                         {% if current_user.is_authenticated %}
                         <li><a href="{{ url_for('auth.manage_api_key') }}" class="text-light">API Key Management</a></li>
                         {% endif %}
