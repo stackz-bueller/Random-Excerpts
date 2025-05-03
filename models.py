@@ -49,6 +49,13 @@ class Excerpt(db.Model):
     position = db.Column(db.Integer, nullable=True)  # Position in the book
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
+    # Sentiment analysis fields
+    sentiment_compound = db.Column(db.Float, nullable=True)  # Overall sentiment (-1 to 1)
+    sentiment_positive = db.Column(db.Float, nullable=True)  # Positive component (0-1)
+    sentiment_negative = db.Column(db.Float, nullable=True)  # Negative component (0-1)
+    sentiment_neutral = db.Column(db.Float, nullable=True)   # Neutral component (0-1)
+    mood = db.Column(db.String(20), nullable=True)           # Text description of mood
+    
     # Relationships
     threads = db.relationship('Thread', backref='excerpt', lazy=True)
 

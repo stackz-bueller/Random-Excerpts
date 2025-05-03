@@ -21,4 +21,5 @@ dependencies = [
     "leaflet>=0.0.3",
     "geopy>=2.4.1",
     "feedgenerator>=2.1.0",
+    "vadersentiment>=3.3.2",
 ]
