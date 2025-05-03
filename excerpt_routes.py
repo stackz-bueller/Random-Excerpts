@@ -224,6 +224,30 @@ def create_social_share_excerpt():
         return redirect(url_for('main.index'))
 
 
+@excerpt_bp.route('/share/')
+@excerpt_bp.route('/share')
+def share_index():
+    """
+    Handle the /excerpt/share/ or /excerpt/share URL by redirecting to a random excerpt
+    """
+    try:
+        # Get a random excerpt
+        excerpt = Excerpt.query.options(
+            joinedload(Excerpt.book)
+        ).filter(db.func.length(Excerpt.text) >= 200).order_by(db.func.random()).first()
+        
+        if not excerpt:
+            flash("No excerpts available", "warning")
+            return redirect(url_for('main.index'))
+        
+        # Redirect to the specific excerpt share page
+        return redirect(url_for('excerpt.view_social_share', excerpt_id=excerpt.id))
+    except Exception as e:
+        logger.error(f"Error in share_index: {str(e)}")
+        flash(f"An error occurred: {str(e)}", "danger")
+        return redirect(url_for('main.index'))
+
+
 @excerpt_bp.route('/share/<int:excerpt_id>')
 def view_social_share(excerpt_id):
     """
