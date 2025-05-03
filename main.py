@@ -11,7 +11,7 @@ scheduler = init_scheduler(app)
 
 if __name__ == "__main__":
     try:
-        logger.info("Starting the Gutenberg Excerpts API server")
+        logger.info("Starting the Nspxt Literary Excerpts API server")
         app.run(host="0.0.0.0", port=5000, debug=True)
     except (KeyboardInterrupt, SystemExit):
         # Make sure to shut down the scheduler when the app exits
