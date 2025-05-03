@@ -237,6 +237,13 @@ def view_social_share(excerpt_id):
         from flask import g
         logger.info(f"Social share view from IP: {g.visitor_ip}")
         
+        # Check for refresh parameter - if present, we should generate a new excerpt
+        refresh = request.args.get('refresh', '0') == '1'
+        
+        if refresh and current_user.is_authenticated:
+            logger.info("Refresh parameter detected, redirecting to create new excerpt")
+            return redirect(url_for('excerpt.create_social_share_excerpt'))
+        
         # Fetch the excerpt with book data in a single query to optimize performance
         excerpt = Excerpt.query.options(
             joinedload(Excerpt.book)
@@ -249,8 +256,26 @@ def view_social_share(excerpt_id):
             
         logger.info(f"Found excerpt: {excerpt.id} from book: {excerpt.book.title} for social share view")
         
+        # Add refresh button for authenticated users
+        show_refresh = current_user.is_authenticated
+        
+        # Check if enough time has passed since last share for a refresh
+        can_refresh = False
+        if show_refresh and g.visitor:
+            visitor = g.visitor
+            now = datetime.utcnow()
+            if visitor.last_social_share:
+                time_since_last_share = now - visitor.last_social_share
+                can_refresh = time_since_last_share >= timedelta(minutes=1)
+                if not can_refresh:
+                    seconds_remaining = 60 - time_since_last_share.total_seconds()
+                    flash(f"Please wait {int(seconds_remaining)} seconds before requesting a new excerpt.", "info")
+        
         # Add social media meta tags when rendering
-        return render_template('social_excerpt.html', excerpt=excerpt)
+        return render_template('social_excerpt.html', 
+                              excerpt=excerpt, 
+                              show_refresh=show_refresh,
+                              can_refresh=can_refresh)
     except Exception as e:
         logger.error(f"Error in view_social_share: {str(e)}")
         flash(f"An error occurred: {str(e)}", "danger")
