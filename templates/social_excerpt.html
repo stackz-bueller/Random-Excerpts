@@ -6,7 +6,7 @@
 <meta property="og:title" content="{{ excerpt.book.title }} - Literary Excerpt | Nspxt" />
 <meta property="og:description" content="{{ excerpt.text|truncate(200) }}" />
 <meta property="og:type" content="article" />
-<meta property="og:url" content="{{ url_for('excerpt.view_excerpt', excerpt_id=excerpt.id, _external=True) }}" />
+<meta property="og:url" content="{{ url_for('excerpt.view_social_share', excerpt_id=excerpt.id, _external=True) }}" />
 {% if excerpt.book.author %}
 <meta property="article:author" content="{{ excerpt.book.author|format_author }}" />
 {% endif %}
@@ -98,19 +98,19 @@
                 <h5>Share this excerpt</h5>
                 <div class="share-buttons">
                     <!-- Twitter/X -->
-                    <a href="https://twitter.com/intent/tweet?text={{ excerpt.text|truncate(100)|urlencode }}&url={{ url_for('excerpt.view_excerpt', excerpt_id=excerpt.id, _external=True)|urlencode }}" 
+                    <a href="https://twitter.com/intent/tweet?text={{ excerpt.text|truncate(100)|urlencode }}&url={{ url_for('excerpt.view_social_share', excerpt_id=excerpt.id, _external=True)|urlencode }}" 
                        target="_blank" class="btn btn-outline-info share-button">
                         <i class="fab fa-twitter me-1"></i> Share on X
                     </a>
                     
                     <!-- Facebook -->
-                    <a href="https://www.facebook.com/sharer/sharer.php?u={{ url_for('excerpt.view_excerpt', excerpt_id=excerpt.id, _external=True)|urlencode }}" 
+                    <a href="https://www.facebook.com/sharer/sharer.php?u={{ url_for('excerpt.view_social_share', excerpt_id=excerpt.id, _external=True)|urlencode }}" 
                        target="_blank" class="btn btn-outline-primary share-button">
                         <i class="fab fa-facebook-f me-1"></i> Share
                     </a>
                     
                     <!-- LinkedIn -->
-                    <a href="https://www.linkedin.com/shareArticle?mini=true&url={{ url_for('excerpt.view_excerpt', excerpt_id=excerpt.id, _external=True)|urlencode }}&title={{ excerpt.book.title|urlencode }}&summary={{ excerpt.text|truncate(100)|urlencode }}" 
+                    <a href="https://www.linkedin.com/shareArticle?mini=true&url={{ url_for('excerpt.view_social_share', excerpt_id=excerpt.id, _external=True)|urlencode }}&title={{ excerpt.book.title|urlencode }}&summary={{ excerpt.text|truncate(100)|urlencode }}" 
                        target="_blank" class="btn btn-outline-secondary share-button">
                         <i class="fab fa-linkedin-in me-1"></i> Share
                     </a>

@@ -310,7 +310,7 @@ def api_random_excerpt():
                 'year': excerpt.book.publication_year
             },
             'position': excerpt.position,
-            'permalink': url_for('excerpt.view_excerpt', excerpt_id=excerpt.id, _external=True)
+            'permalink': url_for('excerpt.view_social_share', excerpt_id=excerpt.id, _external=True)
         }
         
         # Include geographic data if available
