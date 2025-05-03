@@ -2,6 +2,7 @@ import logging
 import time
 from datetime import datetime, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort
+from flask_login import login_required, current_user
 from models import db, Excerpt, Book, User, VisitorTracker
 from sqlalchemy.orm import joinedload
 from functools import wraps
@@ -130,6 +131,7 @@ def view_excerpt(excerpt_id):
 
 
 @excerpt_bp.route('/share')
+@login_required
 def social_share_excerpt():
     """
     Display a random excerpt page for social media sharing, 
