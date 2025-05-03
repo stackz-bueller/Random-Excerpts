@@ -240,17 +240,18 @@ def register_feed_routes(app):
                     
                     // Add CSS
                     html += '<style>';
-                    html += '.nspxt-excerpts-container { font-family: Georgia, serif; padding: 1rem; border-radius: 5px; margin: 1rem 0; }';
+                    html += '.nspxt-excerpts-container { font-family: Georgia, serif; padding: 1rem; border-radius: 5px; margin: 1rem 0; min-height: 200px; }';
                     html += '.theme-light { background-color: #f8f9fa; color: #212529; border: 1px solid #dee2e6; }';
                     html += '.theme-dark { background-color: #343a40; color: #f8f9fa; border: 1px solid #495057; }';
                     html += '.excerpt-item { margin-bottom: 1rem; }';
-                    html += 'blockquote { font-style: italic; margin: 0 0 1rem 0; padding: 0.5rem 1rem; border-left: 3px solid #6c757d; }';
+                    html += 'blockquote { font-style: italic; margin: 0 0 1rem 0; padding: 0.5rem 1rem; border-left: 3px solid #6c757d; font-size: 1.1em; line-height: 1.5; }';
                     html += '.theme-light blockquote { border-left-color: #6c757d; }';
                     html += '.theme-dark blockquote { border-left-color: #adb5bd; }';
                     html += '.excerpt-metadata { margin-bottom: 0.5rem; font-size: 0.9rem; }';
                     html += '.book-title { font-weight: bold; display: inline-block; margin-right: 0.5rem; }';
                     html += '.author { display: inline-block; }';
-                    html += '.excerpt-footer { display: flex; justify-content: space-between; font-size: 0.8rem; }';
+                    html += '.excerpt-footer { display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 1rem; padding-top: 0.5rem; border-top: 1px solid rgba(0,0,0,0.1); }';
+                    html += '.theme-dark .excerpt-footer { border-top-color: rgba(255,255,255,0.1); }';
                     html += '.read-more { text-decoration: none; }';
                     html += '.theme-light .read-more { color: #0d6efd; }';
                     html += '.theme-dark .read-more { color: #6ea8fe; }';
