@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Gutenberg Excerpts API{% endblock %}</title>
+    <title>{% block title %}Nspxt Literary Excerpts API{% endblock %}</title>
     <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css">
     <!-- Custom CSS -->
@@ -18,7 +18,7 @@
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('main.index') }}">
                 <i class="fas fa-book-open me-2"></i>
-                {% if self.no_api_footer is defined %}Gutenberg Excerpts{% else %}Gutenberg Excerpts API{% endif %}
+                {% if self.no_api_footer is defined %}Nspxt{% else %}Nspxt Literary Excerpts API{% endif %}
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
                 aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
@@ -101,7 +101,7 @@
         <div class="container">
             <div class="row">
                 <div class="col-md-6">
-                    <h5>{% if self.no_api_footer is defined %}Gutenberg Excerpts{% else %}Gutenberg Excerpts API{% endif %}</h5>
+                    <h5>{% if self.no_api_footer is defined %}Nspxt{% else %}Nspxt Literary Excerpts API{% endif %}</h5>
                     <p>{% if self.no_api_footer is defined %}A collection of excerpts{% else %}An API for accessing random book excerpts{% endif %} from Project Gutenberg, the free ebook repository.</p>
                 </div>
                 <div class="col-md-3">
