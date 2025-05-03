@@ -50,8 +50,9 @@ def register_mood_routes(app):
         if mood:
             query = query.filter(Excerpt.mood == mood)
             
-        # Ensure sentiment data exists
+        # Ensure sentiment data exists and excerpt is over 300 characters
         query = query.filter(Excerpt.sentiment_compound.isnot(None))
+        query = query.filter(func.length(Excerpt.text) > 300)
         
         # Order by random and limit results
         results = query.order_by(func.random()).limit(limit).all()
