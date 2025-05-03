@@ -88,8 +88,7 @@
                     <p>This section is only visible to authenticated administrators.</p>
                     <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Login</a>
                 </div>
-                {% endif %}
-
+                {% else %}
                 <h3>API Key</h3>
                 <p>
                     For production use, you should use your API key with each request. 
@@ -114,6 +113,7 @@
                     <p><strong>No API key found.</strong> You can generate one from the 
                     <a href="{{ url_for('auth.manage_api_key') }}">API Key Management</a> page.</p>
                 </div>
+                {% endif %}
                 {% endif %}
             </div>
         </section>
@@ -374,11 +374,11 @@
   "avg_excerpts_per_book": 39.14
 }</pre>
             </div>
-            {% endif %}
         </section>
 
         {% if current_user.is_authenticated %}
-                <a class="nav-link ms-3" href="{{ url_for("auth.manage_api_key") }}">API Key Management</a>
+        <section id="authentication" class="mb-5">
+            <h2>Authentication</h2>
             <p>
                 Some endpoints require authentication. To authenticate, you need to:
             </p>
