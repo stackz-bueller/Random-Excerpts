@@ -62,24 +62,24 @@ class GutenbergParser:
                 try:
                     # Extract book ID
                     identifiers = record.findall('.//marc:controlfield[@tag="001"]', NAMESPACES)
-                    if not identifiers:
+                    if not identifiers or identifiers[0].text is None:
                         continue
                     gutenberg_id = identifiers[0].text.strip()
                     
                     # Extract title
                     title_elements = record.findall('.//marc:datafield[@tag="245"]/marc:subfield[@code="a"]', NAMESPACES)
-                    if not title_elements:
+                    if not title_elements or title_elements[0].text is None:
                         continue
                     title = title_elements[0].text.strip()
                     
                     # Extract author
                     author_elements = record.findall('.//marc:datafield[@tag="100"]/marc:subfield[@code="a"]', NAMESPACES)
-                    author = author_elements[0].text.strip() if author_elements else "Unknown"
+                    author = author_elements[0].text.strip() if author_elements and author_elements[0].text is not None else "Unknown"
                     
                     # Extract publication year
                     year_elements = record.findall('.//marc:datafield[@tag="260"]/marc:subfield[@code="c"]', NAMESPACES)
                     year = None
-                    if year_elements:
+                    if year_elements and year_elements[0].text is not None:
                         year_text = year_elements[0].text.strip()
                         year_match = re.search(r'\d{4}', year_text)
                         if year_match:
@@ -87,11 +87,11 @@ class GutenbergParser:
                     
                     # Extract language
                     language_elements = record.findall('.//marc:datafield[@tag="041"]/marc:subfield[@code="a"]', NAMESPACES)
-                    language = language_elements[0].text.strip() if language_elements else "eng"
+                    language = language_elements[0].text.strip() if language_elements and language_elements[0].text is not None else "eng"
                     
                     # Extract genres/subjects
                     genre_elements = record.findall('.//marc:datafield[@tag="650"]/marc:subfield[@code="a"]', NAMESPACES)
-                    genres = [genre.text.strip() for genre in genre_elements]
+                    genres = [genre.text.strip() for genre in genre_elements if genre.text is not None]
                     
                     # Store book information
                     self.books[gutenberg_id] = {
@@ -434,15 +434,14 @@ class GutenbergParser:
                     continue
                 
                 # Create new book
-                book = Book(
-                    gutenberg_id=book_data['gutenberg_id'],
-                    title=book_data['title'],
-                    author=book_data['author'],
-                    publication_year=book_data['publication_year'],
-                    language=book_data['language'],
-                    genres=book_data['genres'],
-                    download_count=book_data['download_count']
-                )
+                book = Book()
+                book.gutenberg_id = book_data['gutenberg_id']
+                book.title = book_data['title']
+                book.author = book_data['author']
+                book.publication_year = book_data['publication_year']
+                book.language = book_data['language']
+                book.genres = book_data['genres']
+                book.download_count = book_data['download_count']
                 db.session.add(book)
                 db.session.flush()  # Get the book ID without committing
                 
@@ -453,11 +452,10 @@ class GutenbergParser:
                     
                     # Create excerpts
                     for excerpt_data in excerpts_data:
-                        excerpt = Excerpt(
-                            book_id=book.id,
-                            text=excerpt_data['text'],
-                            position=excerpt_data['position']
-                        )
+                        excerpt = Excerpt()
+                        excerpt.book_id = book.id
+                        excerpt.text = excerpt_data['text']
+                        excerpt.position = excerpt_data['position']
                         db.session.add(excerpt)
                     
                     logger.info(f"Added book {book_data['title']} with {len(excerpts_data)} excerpts")
