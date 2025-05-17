@@ -1,11 +1,11 @@
 import os
 import logging
 import requests
-import xml.etree.ElementTree as ET
 import random
 import re
 from io import BytesIO
 from zipfile import ZipFile
+from defusedxml.ElementTree import fromstring
 from models import Book, Excerpt
 from app import db
 
@@ -50,8 +50,8 @@ class GutenbergParser:
         
         logger.info("Parsing Gutenberg catalog...")
         try:
-            # Parse XML
-            root = ET.fromstring(self.catalog_data)
+            # Parse XML with secure parser
+            root = fromstring(self.catalog_data)
             
             count = 0
             # Find all record elements

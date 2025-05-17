@@ -22,4 +22,5 @@ dependencies = [
     "geopy>=2.4.1",
     "feedgenerator>=2.1.0",
     "vadersentiment>=3.3.2",
+    "defusedxml>=0.7.1",
 ]
