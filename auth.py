@@ -2,6 +2,7 @@ import os
 import logging
 import secrets
 from datetime import datetime, timedelta
+from urllib.parse import urlparse
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SubmitField
@@ -51,7 +52,11 @@ def login():
             # Redirect to the requested page or default to home
             next_page = request.args.get('next')
             if next_page:
-                return redirect(next_page)
+                # Validate the next_page URL to prevent open redirect attacks
+                parsed_url = urlparse(next_page)
+                # Only allow relative URLs (no netloc) or same-host URLs
+                if not parsed_url.netloc:
+                    return redirect(next_page)
             return redirect(url_for('main.index'))
         else:
             flash('Invalid username or password.', 'danger')
