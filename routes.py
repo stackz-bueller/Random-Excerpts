@@ -5,6 +5,7 @@ import logging
 from flask import jsonify, request, render_template, Blueprint, flash, redirect, url_for
 from flask_login import login_required, current_user
 from sqlalchemy import or_
+from sqlalchemy.orm import joinedload
 from models import Book, Excerpt
 from app import db
 from gutenberg_parser import GutenbergParser
@@ -88,7 +89,29 @@ def register_routes(app):
 # Main routes
 @main_bp.route('/')
 def index():
-    """Render the homepage with basic API information"""
+    """Display a random excerpt as the homepage"""
+    try:
+        # Get a random excerpt from the database, ensuring it's at least 200 characters long
+        excerpt = Excerpt.query.options(
+            joinedload(Excerpt.book)
+        ).filter(db.func.length(Excerpt.text) >= 200).order_by(db.func.random()).first()
+        
+        if not excerpt:
+            logger.warning("No excerpts available in the database")
+            flash("No excerpts available", "warning")
+            return render_template('index.html')
+            
+        logger.info(f"Selected random excerpt with ID: {excerpt.id}")
+        return render_template('excerpt.html', excerpt=excerpt)
+    except Exception as e:
+        logger.error(f"Error fetching random excerpt for homepage: {e}")
+        # Fallback to the original index page if there's an error
+        return render_template('index.html')
+
+
+@main_bp.route('/main')
+def main_page():
+    """Render the main page with basic API information"""
     return render_template('index.html')
 
 
